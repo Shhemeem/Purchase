@@ -107,6 +107,7 @@
             font-size: 16px;
             overflow-x: hidden;
             min-height: 100vh;
+            min-height: 100dvh;
             -webkit-font-smoothing: antialiased;
         }
 
@@ -146,6 +147,7 @@
         .app-root-wrapper {
             width: 100%;
             min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             flex-direction: column;
         }
@@ -155,6 +157,7 @@
            ========================================================================== */
         .auth-screen {
             min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -165,6 +168,7 @@
         .auth-card-wrapper {
             width: 100%;
             min-height: 100vh;
+            min-height: 100dvh;
             background-color: var(--bg-card);
             display: flex;
             flex-direction: column;
@@ -226,6 +230,26 @@
             display: flex;
             flex-direction: column;
             justify-content: center;
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+        }
+
+        @media (min-width: 560px) and (max-width: 819px) {
+            .auth-screen {
+                padding: 24px;
+            }
+            .auth-card-wrapper {
+                max-width: 540px;
+                min-height: auto;
+                border-radius: var(--radius-lg);
+                border: 1px solid var(--border-color);
+                box-shadow: var(--shadow-md);
+                overflow: hidden;
+            }
+            .auth-hero-panel {
+                border-radius: 0;
+            }
         }
 
         @media (min-width: 820px) {
@@ -268,6 +292,7 @@
                 border-radius: var(--radius-sm);
             }
             .auth-form-panel {
+                max-width: none;
                 padding: 44px 40px;
             }
         }
@@ -466,32 +491,46 @@
         .header-inner {
             max-width: 1180px;
             margin: 0 auto;
-            height: var(--top-bar-h);
-            padding: 0 18px;
+            min-height: var(--top-bar-h);
+            padding: 0 12px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 14px;
+            gap: 8px;
+        }
+
+        @media (min-width: 560px) {
+            .header-inner {
+                padding: 0 18px;
+                gap: 14px;
+            }
         }
 
         .brand {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             font-weight: 800;
-            font-size: 1.24rem;
+            font-size: 1.08rem;
             color: var(--primary);
             cursor: pointer;
             letter-spacing: -0.02em;
             flex-shrink: 0;
         }
 
+        @media (min-width: 480px) {
+            .brand {
+                gap: 10px;
+                font-size: 1.24rem;
+            }
+        }
+
         .brand-icon {
-            width: 38px;
-            height: 38px;
+            width: 34px;
+            height: 34px;
             background: var(--primary-gradient);
             color: #ffffff;
-            border-radius: 11px;
+            border-radius: 10px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -499,6 +538,14 @@
             box-shadow: var(--shadow-glow);
             overflow: hidden;
             flex-shrink: 0;
+        }
+
+        @media (min-width: 480px) {
+            .brand-icon {
+                width: 38px;
+                height: 38px;
+                border-radius: 11px;
+            }
         }
 
         .brand-icon img {
@@ -512,7 +559,8 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
+            flex-wrap: wrap;
+            gap: 10px 12px;
             padding: 12px 14px;
             margin-bottom: 16px;
             border-radius: var(--radius-md);
@@ -526,6 +574,7 @@
             align-items: center;
             gap: 12px;
             min-width: 0;
+            flex: 1 1 200px;
         }
 
         .install-app-thumb {
@@ -600,20 +649,39 @@
         .header-actions {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
+            flex-shrink: 0;
         }
 
         .user-pill {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            padding: 5px 12px 5px 5px;
+            gap: 6px;
+            padding: 4px 10px 4px 4px;
             background: var(--bg-secondary);
             border: 1px solid var(--border-color);
             border-radius: 99px;
-            font-size: 0.85rem;
+            font-size: 0.82rem;
             font-weight: 600;
             color: var(--text-main);
+            max-width: 120px;
+        }
+
+        #headerUserName {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 420px) {
+            #headerInstallBtn {
+                padding: 6px 9px;
+                min-height: 34px;
+                font-size: 0.78rem;
+            }
+            .user-pill {
+                max-width: 96px;
+            }
         }
 
         .user-avatar {
@@ -628,6 +696,7 @@
             font-size: 0.8rem;
             font-weight: 700;
             text-transform: uppercase;
+            flex-shrink: 0;
         }
 
         /* Mobile Bottom Navigation Bar */
@@ -640,7 +709,7 @@
             background-color: var(--bg-card);
             border-top: 1px solid var(--border-color);
             z-index: 50;
-            padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+            padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
             display: flex;
             justify-content: space-around;
             align-items: center;
@@ -649,13 +718,21 @@
 
         .mobile-nav-btn {
             flex: 1;
+            min-width: 0;
             flex-direction: column;
             gap: 3px;
             padding: 4px 2px;
-            font-size: 0.72rem;
+            font-size: 0.7rem;
             color: var(--text-muted);
             border-radius: 10px;
             height: 100%;
+        }
+
+        .mobile-nav-btn span {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
         }
 
         .mobile-nav-btn.active {
@@ -812,9 +889,10 @@
             background-color: var(--bg-card);
             border: 1px solid var(--border-color);
             border-radius: var(--radius-md);
-            padding: 18px;
+            padding: 16px;
             box-shadow: var(--shadow-xs);
             margin-bottom: 16px;
+            min-width: 0;
         }
 
         @media (min-width: 768px) {
@@ -912,18 +990,29 @@
         /* Adaptive 2-Column Split Layouts on Desktop */
         .split-grid-desktop {
             display: grid;
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
             gap: 16px;
             align-items: start;
         }
 
+        .split-grid-desktop > *,
+        .products-grid-responsive > *,
+        .stats-grid-responsive > * {
+            min-width: 0;
+        }
+
+        .products-grid-responsive > .empty-state,
+        .history-grid-responsive > .empty-state {
+            grid-column: 1 / -1;
+        }
+
         @media (min-width: 900px) {
             .split-grid-desktop {
-                grid-template-columns: 1.15fr 1fr;
+                grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
                 gap: 20px;
             }
             .split-grid-list {
-                grid-template-columns: 1fr 1.35fr;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
                 gap: 22px;
             }
         }
@@ -931,20 +1020,29 @@
         /* Responsive Product Catalog Grid: 1 col mobile, 2 col tablet, 3 col desktop */
         .products-grid-responsive {
             display: grid;
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
             gap: 10px;
+        }
+
+        .history-grid-responsive {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 14px;
         }
 
         @media (min-width: 680px) {
             .products-grid-responsive {
-                grid-template-columns: repeat(2, 1fr);
+                grid-template-columns: repeat(2, minmax(0, 1fr));
                 gap: 14px;
+            }
+            .history-grid-responsive {
+                grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
             }
         }
 
         @media (min-width: 1040px) {
             .products-grid-responsive {
-                grid-template-columns: repeat(3, 1fr);
+                grid-template-columns: repeat(3, minmax(0, 1fr));
             }
         }
 
@@ -1044,6 +1142,7 @@
 
         .form-control {
             width: 100%;
+            min-width: 0;
             min-height: 46px;
             padding: 10px 13px;
             background-color: var(--bg-card-solid);
@@ -1062,14 +1161,51 @@
 
         .grid-row-2 {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 10px;
+        }
+
+        .mobile-row-2 {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 10px;
+        }
+
+        @media (min-width: 380px) {
+            .mobile-row-2 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
         }
 
         .grid-row-3 {
             display: grid;
-            grid-template-columns: 1fr 1fr 1.2fr;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 8px;
+        }
+
+        .grid-row-3 > :last-child {
+            grid-column: 1 / -1;
+        }
+
+        @media (min-width: 420px) {
+            .grid-row-3 {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
+            }
+            .grid-row-3 > :last-child {
+                grid-column: auto;
+            }
+        }
+
+        @media (max-width: 359px) {
+            .stats-grid-responsive {
+                gap: 8px;
+            }
+            .stat-card {
+                padding: 12px;
+            }
+            .stat-value {
+                font-size: 1.38rem;
+            }
         }
 
         /* ==========================================================================
@@ -1306,12 +1442,38 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
+            flex-wrap: wrap;
             gap: 10px;
             padding: 14px;
             background-color: var(--bg-card-solid);
             border: 1px solid var(--border-color);
             border-radius: var(--radius-md);
             transition: border-color 0.15s ease, transform 0.15s ease;
+            min-width: 0;
+        }
+
+        .product-card > div:first-child {
+            flex: 1 1 180px;
+            min-width: 0;
+        }
+
+        .product-card .item-actions {
+            margin-left: auto;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 420px) {
+            .grocery-item {
+                padding: 11px 12px;
+                gap: 9px;
+            }
+            .item-actions {
+                gap: 4px;
+            }
+            .icon-btn {
+                width: 34px;
+                height: 34px;
+            }
         }
 
         .product-card:hover {
@@ -1411,8 +1573,9 @@
             width: 100%;
             max-width: 520px;
             max-height: 90vh;
+            max-height: 90dvh;
             overflow-y: auto;
-            padding: 14px 20px calc(22px + env(safe-area-inset-bottom));
+            padding: 14px 16px calc(22px + env(safe-area-inset-bottom));
             box-shadow: var(--shadow-md);
             animation: sheetSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
         }
@@ -1905,8 +2068,8 @@
                         <h1 class="page-title">Shopping List</h1>
                         <p class="page-subtitle" id="listDateReadable">Today</p>
                     </div>
-                    <div style="display: flex; gap: 8px; align-items: center;" class="no-print">
-                        <input type="date" id="shoppingDateInput" class="form-control" style="min-height: 42px; padding: 6px 12px; font-size: 0.9rem; width: auto;" aria-label="Shopping Date">
+                    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;" class="no-print">
+                        <input type="date" id="shoppingDateInput" class="form-control" style="min-height: 42px; padding: 6px 12px; font-size: 0.9rem; width: auto; flex: 1 1 150px;" aria-label="Shopping Date">
                         <button class="btn-sm btn-secondary" onclick="setTodayDate()">Today</button>
                     </div>
                 </div>
@@ -1919,7 +2082,7 @@
                         <div class="card">
                             <div class="card-header">
                                 <h2 class="card-title">➕ Add Item</h2>
-                                <div style="display:flex; gap:6px;">
+                                <div style="display:flex; gap:6px; flex-wrap: wrap;">
                                     <button class="btn-sm btn-secondary" onclick="openBulkImportModal('list')" title="Bulk Import Items">
                                         📥 Bulk Import
                                     </button>
@@ -2033,7 +2196,7 @@
                         <h1 class="page-title">Saved Products</h1>
                         <p class="page-subtitle">Manage frequent items or select multiple to bulk-add</p>
                     </div>
-                    <div style="display: flex; gap: 8px;">
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                         <button class="btn btn-secondary btn-sm" onclick="openBulkImportModal('catalog')">📥 Bulk Import</button>
                         <button class="btn btn-primary btn-sm" onclick="openProductModal()">➕ New Product</button>
                     </div>
@@ -2053,9 +2216,9 @@
                         </div>
                     </div>
 
-                    <div id="bulkAddBar" style="display: none; margin-top: 12px; padding: 10px 14px; background: var(--primary-soft); border-radius: var(--radius-sm); align-items: center; justify-content: space-between; gap: 8px;">
+                    <div id="bulkAddBar" style="display: none; margin-top: 12px; padding: 10px 14px; background: var(--primary-soft); border-radius: var(--radius-sm); align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
                         <span style="font-weight: 700; font-size: 0.88rem; color: var(--primary);" id="selectedProductsCount">0 selected</span>
-                        <div style="display: flex; gap: 8px;">
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                             <button class="btn-sm btn-secondary" onclick="clearProductSelection()">Clear</button>
                             <button class="btn-sm btn-primary" onclick="addSelectedProductsToShoppingList()">+ Add to Shopping List</button>
                         </div>
@@ -2077,14 +2240,14 @@
                 <div class="card">
                     <div class="split-grid-desktop" style="gap: 10px;">
                         <input type="text" id="historySearchInput" class="form-control" placeholder="Search by item or date..." oninput="renderHistory()">
-                        <div style="display: flex; gap: 8px;">
-                            <input type="date" id="historyDateFilter" class="form-control" onchange="renderHistory()">
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <input type="date" id="historyDateFilter" class="form-control" style="flex: 1 1 160px;" onchange="renderHistory()">
                             <button class="btn btn-secondary" onclick="clearHistoryFilters()">Reset</button>
                         </div>
                     </div>
                 </div>
 
-                <div class="products-grid-responsive" style="grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));" id="historyContainer"></div>
+                <div class="history-grid-responsive" id="historyContainer"></div>
             </section>
 
             <!-- 5. MONTHLY REPORT VIEW -->
@@ -2094,7 +2257,7 @@
                         <h1 class="page-title">Monthly Report</h1>
                         <p class="page-subtitle">Recorded spending insights</p>
                     </div>
-                    <div class="grid-row-2" style="min-width: 240px;">
+                    <div class="grid-row-2" style="width: 100%; max-width: 300px;">
                         <select id="reportMonthSelect" class="form-control" onchange="renderMonthlyReport()"></select>
                         <select id="reportYearSelect" class="form-control" onchange="renderMonthlyReport()"></select>
                     </div>
@@ -2533,7 +2696,7 @@
                 <!-- Destination Selector -->
                 <div class="form-group" style="margin-bottom: 12px;">
                     <label class="form-label" style="font-weight: 600;">Destination</label>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;">
+                    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;">
                         <label class="import-dest-pill active" id="destPillList" onclick="setBulkDest('list')">
                             <input type="radio" name="bulkDest" value="list" checked onchange="onBulkDestChange(this.value)" style="display:none;">
                             <span>📋 Shopping List</span>
@@ -2556,9 +2719,9 @@
                 </div>
 
                 <!-- Items Textarea Header & Action Buttons -->
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
                     <label class="form-label" for="bulkItemsTextInput" style="margin-bottom: 0;">Items List (Text / CSV)</label>
-                    <div style="display: flex; gap: 6px;">
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                         <button type="button" class="btn-sm btn-secondary" onclick="loadSampleBulkItems()" style="font-size: 0.76rem; padding: 2px 8px;">
                             💡 Sample
                         </button>
