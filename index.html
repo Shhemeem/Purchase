@@ -1950,7 +1950,7 @@
 
                                 <div class="grid-row-3" style="margin-bottom: 10px;">
                                     <input type="number" id="listItemQty" class="form-control" placeholder="Qty" step="any" min="0" inputmode="decimal">
-                                    <input type="text" id="listItemUnit" class="form-control" list="unitSuggestions" placeholder="Unit">
+                                    <input type="text" id="listItemUnit" class="form-control" list="unitSuggestions" placeholder="Unit" oninput="delete this.dataset.autoUnit">
                                     <input type="number" id="listItemPrice" class="form-control" placeholder="Price" step="any" min="0" inputmode="decimal">
                                 </div>
 
@@ -3752,20 +3752,46 @@
             `).join('');
         }
 
+        function syncProductDefaultUnit(name, unit, existingProd = null, productId = null) {
+            const cleanUnit = (unit || '').trim();
+            if (!cleanUnit) return existingProd;
+
+            const cleanName = (name || '').trim().toLowerCase();
+            const prod = existingProd
+                || (productId ? appData.products.find(p => p.id === productId) : null)
+                || (cleanName ? appData.products.find(p => p.name.toLowerCase() === cleanName) : null);
+
+            if (prod) {
+                prod.unit = cleanUnit;
+            }
+            return prod;
+        }
+
         window.onListItemNameInput = function(val) {
             const clean = val.trim().toLowerCase();
             const banner = document.getElementById('lastPriceBanner');
+            const unitField = document.getElementById('listItemUnit');
+            const isAutoOrEmpty = !unitField.value || unitField.value === unitField.dataset.autoUnit;
             suggestedPriceValue = null;
 
             if (!clean) {
                 banner.style.display = 'none';
+                if (isAutoOrEmpty) {
+                    unitField.value = '';
+                    delete unitField.dataset.autoUnit;
+                }
                 return;
             }
 
             const matchedProd = appData.products.find(p => p.name.toLowerCase() === clean);
-            const unitField = document.getElementById('listItemUnit');
-            if (matchedProd && matchedProd.unit && !unitField.value) {
-                unitField.value = matchedProd.unit;
+            if (isAutoOrEmpty) {
+                if (matchedProd && matchedProd.unit) {
+                    unitField.value = matchedProd.unit;
+                    unitField.dataset.autoUnit = matchedProd.unit;
+                } else {
+                    unitField.value = '';
+                    delete unitField.dataset.autoUnit;
+                }
             }
 
             const latestHistory = getLatestPriceRecord(clean);
@@ -3806,10 +3832,12 @@
             }
 
             const qty = qtyInput.value.trim() !== '' ? parseFloat(qtyInput.value) : '';
-            const unit = unitInput.value.trim();
+            const typedUnit = unitInput.value.trim();
             const price = priceInput.value.trim() !== '' ? parseFloat(priceInput.value) : '';
 
             let existingProduct = appData.products.find(p => p.name.toLowerCase() === name.toLowerCase());
+            const unit = typedUnit || (existingProduct ? (existingProduct.unit || '') : '');
+
             if (!existingProduct && saveToCatalog) {
                 existingProduct = {
                     id: generateId('prod'),
@@ -3820,6 +3848,8 @@
                     createdAt: Date.now()
                 };
                 appData.products.push(existingProduct);
+            } else if (existingProduct && typedUnit) {
+                syncProductDefaultUnit(name, typedUnit, existingProduct);
             }
 
             if (!appData.lists[currentSelectedDate]) {
@@ -3848,10 +3878,12 @@
             nameInput.value = '';
             qtyInput.value = '';
             unitInput.value = '';
+            delete unitInput.dataset.autoUnit;
             priceInput.value = '';
             document.getElementById('lastPriceBanner').style.display = 'none';
 
             renderShoppingList();
+            renderProducts();
             renderHome();
             showToast(`Added "${name}"`);
         };
@@ -3950,6 +3982,10 @@
             item.price = newPrice;
             item.purchased = newPurchased;
             item.updatedAt = Date.now();
+
+            if (newUnit) {
+                syncProductDefaultUnit(newName, newUnit, null, item.productId);
+            }
 
             if (newPrice !== '' && !isNaN(newPrice)) {
                 recordProductPrice(newName, currentSelectedDate, newQty, newUnit, newPrice);
@@ -5410,6 +5446,10 @@
                         purchased: false,
                         updatedAt: Date.now()
                     };
+
+                    if (bi.unit && existingProd) {
+                        syncProductDefaultUnit(bi.name, bi.unit, existingProd);
+                    }
 
                     list.push(newItem);
                     addedItemIds.push(newItem.id);
