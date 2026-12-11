@@ -781,13 +781,13 @@
             width: 100%;
             max-width: 1180px;
             margin: 0 auto;
-            padding: 18px 16px calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 84px);
+            padding: 18px 16px calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 96px);
             flex: 1;
         }
 
         @media (min-width: 820px) {
             .main-container {
-                padding: 28px 24px 64px;
+                padding: 28px 24px 96px;
             }
         }
 
@@ -2106,18 +2106,23 @@
                                     </button>
                                 </div>
 
-                                <div id="lastPriceBanner" class="price-hint" style="display:none; margin-bottom: 8px;">
-                                    <span id="lastPriceText">Last price: ₹0</span>
-                                    <button type="button" class="btn-sm btn-soft" onclick="applySuggestedPrice()" style="min-height: 28px; padding: 2px 10px;">Use</button>
+                                <div id="lastPriceBanner" class="price-hint" style="display:none; margin-bottom: 8px; font-size: 0.8rem;">
+                                    <span id="lastPriceText">Current rate: ₹0</span>
                                 </div>
 
-                                <div class="grid-row-3" style="margin-bottom: 10px;">
-                                    <input type="number" id="listItemQty" class="form-control" placeholder="Qty" step="any" min="0" inputmode="decimal">
-                                    <input type="text" id="listItemUnit" class="form-control" list="unitSuggestions" placeholder="Unit" oninput="delete this.dataset.autoUnit">
-                                    <input type="number" id="listItemPrice" class="form-control" placeholder="Price" step="any" min="0" inputmode="decimal">
+                                <div class="mobile-row-2" style="margin-bottom: 8px;">
+                                    <input type="number" id="listItemQty" class="form-control" placeholder="Qty (e.g. 2)" step="any" min="0" inputmode="decimal" oninput="recalcAddFormAmounts('qty')">
+                                    <input type="text" id="listItemUnit" class="form-control" list="unitSuggestions" placeholder="Unit (kg, litre)" oninput="delete this.dataset.autoUnit; recalcAddFormAmounts('unit')">
                                 </div>
 
-                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                                <div class="mobile-row-2" style="margin-bottom: 8px;">
+                                    <input type="number" id="listItemUnitPrice" class="form-control" placeholder="Price / Unit" step="any" min="0" inputmode="decimal" oninput="delete this.dataset.autoRate; recalcAddFormAmounts('unitPrice')">
+                                    <input type="number" id="listItemPrice" class="form-control" placeholder="Total Amount" step="any" min="0" inputmode="decimal" oninput="delete document.getElementById('listItemUnitPrice').dataset.autoRate; recalcAddFormAmounts('total')">
+                                </div>
+
+                                <div id="addAmountBreakdown" class="price-hint" style="display:none; margin-bottom: 10px; font-weight: 600;"></div>
+
+                                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
                                     <label style="display: flex; align-items: center; gap: 7px; font-size: 0.85rem; color: var(--text-muted); cursor: pointer;">
                                         <input type="checkbox" id="saveToCatalogCheckbox" checked style="width: 18px; height: 18px; accent-color: var(--primary);">
                                         Save to catalog
@@ -2163,9 +2168,14 @@
 
                     <!-- Right Column: Checklist -->
                     <div class="card">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <span style="font-weight: 700; font-size: 1rem;" id="listSummaryCounts">0 / 0 Done</span>
-                            <span style="color: var(--primary); font-weight: 800; font-size: 1.05rem;" id="listTotalSpent">Total: ₹0</span>
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
+                            <div>
+                                <div style="font-weight: 700; font-size: 1rem;" id="listSummaryCounts">0 / 0 Done</div>
+                                <div style="font-size: 0.78rem; color: var(--text-muted);" id="listSubTotals"></div>
+                            </div>
+                            <div style="text-align: right;">
+                                <span style="color: var(--primary); font-weight: 800; font-size: 1.08rem;" id="listTotalSpent">Total: ₹0</span>
+                            </div>
                         </div>
 
                         <div class="progress-container">
@@ -2182,6 +2192,11 @@
                             <button class="filter-tab active" data-filter="all" onclick="setListFilter('all')">All</button>
                             <button class="filter-tab" data-filter="pending" onclick="setListFilter('pending')">Pending</button>
                             <button class="filter-tab" data-filter="purchased" onclick="setListFilter('purchased')">Purchased</button>
+                        </div>
+
+                        <div id="listBulkActionsBar" class="no-print" style="display: none; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 10px;">
+                            <button type="button" class="btn-sm btn-secondary" id="clearPurchasedBtn" onclick="confirmClearPurchasedItems()" style="display: none;">🧹 Clear Done</button>
+                            <button type="button" class="btn-sm btn-danger" id="clearDayListBtn" onclick="confirmDeleteDateList()">🗑️ Clear List</button>
                         </div>
 
                         <div class="grocery-list" id="shoppingListContainer" style="margin-top: 14px;"></div>
@@ -2220,7 +2235,8 @@
                         <span style="font-weight: 700; font-size: 0.88rem; color: var(--primary);" id="selectedProductsCount">0 selected</span>
                         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                             <button class="btn-sm btn-secondary" onclick="clearProductSelection()">Clear</button>
-                            <button class="btn-sm btn-primary" onclick="addSelectedProductsToShoppingList()">+ Add to Shopping List</button>
+                            <button class="btn-sm btn-danger" onclick="confirmDeleteSelectedProducts()">🗑️ Delete Selected</button>
+                            <button class="btn-sm btn-primary" onclick="addSelectedProductsToShoppingList()">+ Add to List</button>
                         </div>
                     </div>
                 </div>
@@ -2235,6 +2251,9 @@
                         <h1 class="page-title">Purchase History</h1>
                         <p class="page-subtitle">Past shopping lists & quick reuse</p>
                     </div>
+                    <button type="button" class="btn btn-sm btn-danger" id="clearAllHistoryBtn" onclick="confirmClearAllHistory()" style="display: none;">
+                        🗑️ Clear All History
+                    </button>
                 </div>
 
                 <div class="card">
@@ -2441,6 +2460,51 @@
                                 </select>
                             </div>
                         </div>
+
+                        <!-- History Lock Password Card -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h2 class="card-title">🔒 History Clear Password</h2>
+                                <span class="badge badge-price" id="settingsHistoryLockBadge">🔒 Protected</span>
+                            </div>
+                            <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 12px; line-height: 1.4;" id="settingsHistoryPassNote">
+                                Protect clearing & deleting purchase history with a password.
+                            </p>
+
+                            <label style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 0.88rem; cursor: pointer;">
+                                <input type="checkbox" id="historyLockToggle" checked onchange="handleToggleHistoryLock(this)" style="width: 18px; height: 18px; accent-color: var(--primary);">
+                                <span>Require password when clearing history</span>
+                            </label>
+
+                            <form id="changeHistoryPassForm" onsubmit="handleChangeHistoryPassword(event)">
+                                <div class="form-group">
+                                    <label class="form-label" for="currentHistoryPassInput">Current Password</label>
+                                    <div class="password-wrapper">
+                                        <input type="password" id="currentHistoryPassInput" class="form-control" placeholder="Enter current password" required autocomplete="current-password">
+                                        <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('currentHistoryPassInput', this)" title="Show/Hide Password">👁️</button>
+                                    </div>
+                                </div>
+                                <div class="mobile-row-2">
+                                    <div class="form-group">
+                                        <label class="form-label" for="newHistoryPassInput">New Password</label>
+                                        <div class="password-wrapper">
+                                            <input type="password" id="newHistoryPassInput" class="form-control" placeholder="Min 4 chars" minlength="4" required autocomplete="new-password">
+                                            <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('newHistoryPassInput', this)" title="Show/Hide Password">👁️</button>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="confirmNewHistoryPassInput">Confirm Password</label>
+                                        <div class="password-wrapper">
+                                            <input type="password" id="confirmNewHistoryPassInput" class="form-control" placeholder="Re-enter password" minlength="4" required autocomplete="new-password">
+                                            <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('confirmNewHistoryPassInput', this)" title="Show/Hide Password">👁️</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-block">
+                                    🔑 Change History Password
+                                </button>
+                            </form>
+                        </div>
                     </div>
 
                     <div>
@@ -2577,7 +2641,7 @@
                         <input type="text" id="prodUnitInput" class="form-control" list="unitSuggestions" placeholder="kg, litre">
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="prodPriceInput">Default Price</label>
+                        <label class="form-label" for="prodPriceInput">Default Price / Unit</label>
                         <input type="number" id="prodPriceInput" class="form-control" step="any" min="0" placeholder="65" inputmode="decimal">
                     </div>
                 </div>
@@ -2593,9 +2657,10 @@
                         <option value="Snacks & Beverages">
                     </datalist>
                 </div>
-                <div class="mobile-row-2" style="margin-top: 14px;">
-                    <button type="button" class="btn btn-secondary" onclick="closeModal('productModal')">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Save Product</button>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;">
+                    <button type="button" class="btn btn-danger" id="deleteProductModalBtn" onclick="deleteEditingProduct()" style="display: none;">🗑️ Delete</button>
+                    <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="closeModal('productModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="flex: 1.3;">Save Product</button>
                 </div>
             </form>
         </div>
@@ -2611,6 +2676,7 @@
             </div>
             <form id="editListItemForm" onsubmit="handleUpdateListItem(event)">
                 <input type="hidden" id="editItemId">
+                <input type="hidden" id="editItemDate">
                 <div class="form-group">
                     <label class="form-label" for="editItemName">Product Name *</label>
                     <input type="text" id="editItemName" class="form-control" required>
@@ -2618,26 +2684,34 @@
                 <div class="mobile-row-2">
                     <div class="form-group">
                         <label class="form-label" for="editItemQty">Quantity</label>
-                        <input type="number" id="editItemQty" class="form-control" step="any" min="0" inputmode="decimal">
+                        <input type="number" id="editItemQty" class="form-control" step="any" min="0" inputmode="decimal" oninput="recalcEditFormAmounts('qty')">
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="editItemUnit">Unit</label>
-                        <input type="text" id="editItemUnit" class="form-control" list="unitSuggestions">
+                        <input type="text" id="editItemUnit" class="form-control" list="unitSuggestions" oninput="recalcEditFormAmounts('unit')">
                     </div>
                 </div>
-                <div class="form-group">
-                    <label class="form-label" for="editItemPrice">Total Paid Price</label>
-                    <input type="number" id="editItemPrice" class="form-control" step="any" min="0" placeholder="Enter amount paid" inputmode="decimal">
+                <div class="mobile-row-2">
+                    <div class="form-group">
+                        <label class="form-label" for="editItemUnitPrice">Price / Unit</label>
+                        <input type="number" id="editItemUnitPrice" class="form-control" step="any" min="0" placeholder="Rate per unit" inputmode="decimal" oninput="delete this.dataset.autoRate; recalcEditFormAmounts('unitPrice')">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="editItemPrice">Total Amount</label>
+                        <input type="number" id="editItemPrice" class="form-control" step="any" min="0" placeholder="Total amount" inputmode="decimal" oninput="delete document.getElementById('editItemUnitPrice').dataset.autoRate; recalcEditFormAmounts('total')">
+                    </div>
                 </div>
+                <div id="editAmountBreakdown" class="price-hint" style="display:none; margin-bottom: 12px; font-weight: 600;"></div>
                 <div class="form-group">
-                    <label style="display: flex; align-items: center; gap: 8px;">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
                         <input type="checkbox" id="editItemPurchased" style="width: 20px; height: 20px; accent-color: var(--primary);">
                         <span>Mark as Purchased</span>
                     </label>
                 </div>
-                <div class="mobile-row-2" style="margin-top: 14px;">
-                    <button type="button" class="btn btn-secondary" onclick="closeModal('editListItemModal')">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Update</button>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;">
+                    <button type="button" class="btn btn-danger" onclick="deleteEditingListItem()">🗑️ Delete</button>
+                    <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="closeModal('editListItemModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="flex: 1.3;">Update</button>
                 </div>
             </form>
         </div>
@@ -2652,7 +2726,10 @@
                 <button class="icon-btn" onclick="closeModal('priceHistoryModal')">✕</button>
             </div>
             <div id="priceHistoryContent"></div>
-            <button class="btn btn-secondary btn-block" style="margin-top: 14px;" onclick="closeModal('priceHistoryModal')">Close</button>
+            <div class="mobile-row-2" style="margin-top: 14px;">
+                <button type="button" class="btn btn-danger" id="clearPriceHistoryBtn" style="display: none;">🗑️ Clear History</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal('priceHistoryModal')">Close</button>
+            </div>
         </div>
     </div>
 
@@ -2697,15 +2774,15 @@
                 <div class="form-group" style="margin-bottom: 12px;">
                     <label class="form-label" style="font-weight: 600;">Destination</label>
                     <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;">
-                        <label class="import-dest-pill active" id="destPillList" onclick="setBulkDest('list')">
+                        <label class="import-dest-pill active" id="destPillList">
                             <input type="radio" name="bulkDest" value="list" checked onchange="onBulkDestChange(this.value)" style="display:none;">
                             <span>📋 Shopping List</span>
                         </label>
-                        <label class="import-dest-pill" id="destPillCatalog" onclick="setBulkDest('catalog')">
+                        <label class="import-dest-pill" id="destPillCatalog">
                             <input type="radio" name="bulkDest" value="catalog" onchange="onBulkDestChange(this.value)" style="display:none;">
                             <span>🏷️ Catalog</span>
                         </label>
-                        <label class="import-dest-pill" id="destPillBoth" onclick="setBulkDest('both')">
+                        <label class="import-dest-pill" id="destPillBoth">
                             <input type="radio" name="bulkDest" value="both" onchange="onBulkDestChange(this.value)" style="display:none;">
                             <span>✨ Both</span>
                         </label>
@@ -2737,12 +2814,12 @@
 
                 <!-- Textarea -->
                 <textarea id="bulkItemsTextInput" class="form-control" rows="5"
-                    placeholder="Paste or type items (one per line):&#10;Basmati Rice 5kg 320&#10;Milk 2 litre 110&#10;Eggs 12 piece 84&#10;Onion 2kg&#10;Bread 1 pkt&#10;Apples, Bananas, Oranges"
+                    placeholder="Paste or type items (price = per unit):&#10;Basmati Rice 5kg 64&#10;Milk 2 litre 55&#10;Eggs 12 piece 7&#10;Onion 2kg 30&#10;Bread 1 pkt 45&#10;Apples, Bananas, Oranges"
                     style="font-family: monospace; font-size: 0.86rem; line-height: 1.45; resize: vertical; min-height: 110px;"
                     oninput="debouncedParseBulkInput()"></textarea>
 
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 5px; margin-bottom: 12px;">
-                    <span style="font-size: 0.75rem; color: var(--text-muted);">Format: Name [Qty Unit] [Price] or CSV</span>
+                    <span style="font-size: 0.75rem; color: var(--text-muted);">Format: Name [Qty Unit] [Price/Unit] or CSV</span>
                     <button type="button" class="btn-sm" onclick="clearBulkInput()" style="background: none; border: none; color: var(--text-muted); font-size: 0.78rem; text-decoration: underline; cursor: pointer; padding: 0;">Clear</button>
                 </div>
 
@@ -2901,7 +2978,7 @@
     </div>
 
     <!-- Modal 5: Custom Confirmation Dialog -->
-    <div class="modal-backdrop" id="confirmModal">
+    <div class="modal-backdrop" id="confirmModal" style="z-index: 120;">
         <div class="modal-box">
             <div class="sheet-handle"></div>
             <div class="modal-header">
@@ -2913,6 +2990,39 @@
                 <button class="btn btn-secondary" onclick="closeModal('confirmModal')">Cancel</button>
                 <button class="btn btn-danger" id="confirmModalActionBtn">Confirm</button>
             </div>
+        </div>
+    </div>
+
+    <!-- Modal 6: History Clear Password Verification -->
+    <div class="modal-backdrop" id="historyPasswordModal" style="z-index: 125;">
+        <div class="modal-box">
+            <div class="sheet-handle"></div>
+            <div class="modal-header">
+                <h3 class="modal-title" id="historyPassPromptTitle">🔒 Password Required</h3>
+                <button type="button" class="icon-btn" onclick="closeHistoryPasswordModal()">✕</button>
+            </div>
+            <p id="historyPassPromptDesc" style="margin-bottom: 12px; color: var(--text-muted); font-size: 0.9rem; line-height: 1.4;">
+                Enter your History Lock password to continue.
+            </p>
+            <form id="historyPasswordPromptForm" onsubmit="submitHistoryPasswordPrompt(event)">
+                <div class="form-group">
+                    <label class="form-label" for="historyPassPromptInput">History Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="historyPassPromptInput" class="form-control" placeholder="Enter password" required autocomplete="off">
+                        <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('historyPassPromptInput', this)" title="Show/Hide Password">👁️</button>
+                    </div>
+                </div>
+                <div id="historyPassPromptError" style="display: none; color: var(--danger); font-size: 0.84rem; font-weight: 600; margin-bottom: 10px;">
+                    Incorrect password. Please try again.
+                </div>
+                <div id="historyPassDefaultHint" style="display: none; padding: 8px 11px; border-radius: var(--radius-sm); background: var(--primary-soft); color: var(--primary); font-size: 0.8rem; margin-bottom: 12px;">
+                    💡 Default password is <strong>1234</strong> — you can change it anytime in Settings.
+                </div>
+                <div class="mobile-row-2">
+                    <button type="button" class="btn btn-secondary" onclick="closeHistoryPasswordModal()">Cancel</button>
+                    <button type="submit" class="btn btn-danger" id="historyPassSubmitBtn">Unlock & Continue</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -2978,9 +3088,79 @@
             settings: {
                 currency: '₹',
                 theme: 'light',
-                phone: ''
+                phone: '',
+                historyLockEnabled: true,
+                historyPasswordHash: '',
+                historyPasswordIsDefault: true
             }
         };
+
+        function hashHistoryPassword(plain) {
+            const bytes = new TextEncoder().encode('mygrocery_hist_v1:' + String(plain));
+            const K = [
+                0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+                0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+                0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+                0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+                0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+                0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+                0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+                0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+            ];
+            let H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+            const bitLen = bytes.length * 8;
+            const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+            const padded = new Uint8Array(paddedLen);
+            padded.set(bytes);
+            padded[bytes.length] = 0x80;
+            const dv = new DataView(padded.buffer);
+            dv.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+            dv.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+            const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+            const w = new Uint32Array(64);
+            for (let off = 0; off < paddedLen; off += 64) {
+                for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
+                for (let i = 16; i < 64; i++) {
+                    const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+                    const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+                    w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+                }
+                let [a, b, c, d, e, f, g, h] = H;
+                for (let i = 0; i < 64; i++) {
+                    const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+                    const ch = (e & f) ^ ((~e) & g);
+                    const temp1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+                    const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+                    const maj = (a & b) ^ (a & c) ^ (b & c);
+                    const temp2 = (S0 + maj) >>> 0;
+                    h = g; g = f; f = e; e = (d + temp1) >>> 0;
+                    d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+                }
+                H = [
+                    (H[0] + a) >>> 0, (H[1] + b) >>> 0, (H[2] + c) >>> 0, (H[3] + d) >>> 0,
+                    (H[4] + e) >>> 0, (H[5] + f) >>> 0, (H[6] + g) >>> 0, (H[7] + h) >>> 0
+                ];
+            }
+            return H.map(x => x.toString(16).padStart(8, '0')).join('');
+        }
+
+        function normalizeSettings(raw = {}, fallback = {}) {
+            return {
+                currency: raw?.currency || fallback?.currency || '₹',
+                theme: raw?.theme || fallback?.theme || 'light',
+                phone: raw?.phone || fallback?.phone || currentUser?.phone || '',
+                historyLockEnabled: raw?.historyLockEnabled !== undefined
+                    ? !!raw.historyLockEnabled
+                    : (fallback?.historyLockEnabled !== undefined ? !!fallback.historyLockEnabled : true),
+                historyPasswordHash: raw?.historyPasswordHash || fallback?.historyPasswordHash || hashHistoryPassword('1234'),
+                historyPasswordIsDefault: raw?.historyPasswordIsDefault !== undefined
+                    ? !!raw.historyPasswordIsDefault
+                    : (!raw?.historyPasswordHash && fallback?.historyPasswordIsDefault !== undefined
+                        ? !!fallback.historyPasswordIsDefault
+                        : !raw?.historyPasswordHash)
+            };
+        }
 
         let currentSelectedDate = getTodayISO();
         let currentListFilter = 'all';
@@ -3008,6 +3188,7 @@
 
             onAuthStateChanged(auth, async (firebaseUser) => {
                 if (firebaseUser) {
+                    try { localStorage.removeItem('mygrocery_local_guest_active'); } catch (e) {}
                     const fallbackName = firebaseUser.displayName
                         || (firebaseUser.isAnonymous ? 'Guest Shopper' : (firebaseUser.email ? firebaseUser.email.split('@')[0] : 'Shopper'));
 
@@ -3016,6 +3197,7 @@
                         name: fallbackName,
                         email: firebaseUser.email || 'Cloud Guest Session',
                         isGuest: firebaseUser.isAnonymous,
+                        isLocalOnly: false,
                         providerId: firebaseUser.providerData?.[0]?.providerId || (firebaseUser.isAnonymous ? 'anonymous' : 'password')
                     };
                     await enterAppShell();
@@ -3024,8 +3206,14 @@
                         unsubscribeUserDoc();
                         unsubscribeUserDoc = null;
                     }
-                    currentUser = null;
-                    showAuthScreen();
+                    let resumeLocalGuest = false;
+                    try { resumeLocalGuest = localStorage.getItem('mygrocery_local_guest_active') === '1'; } catch (e) {}
+                    if (resumeLocalGuest) {
+                        await startLocalGuestSession();
+                    } else {
+                        currentUser = null;
+                        showAuthScreen();
+                    }
                 }
             });
         });
@@ -3312,6 +3500,23 @@
             }
         };
 
+        async function startLocalGuestSession() {
+            if (unsubscribeUserDoc) {
+                unsubscribeUserDoc();
+                unsubscribeUserDoc = null;
+            }
+            try { localStorage.setItem('mygrocery_local_guest_active', '1'); } catch (e) {}
+            currentUser = {
+                id: 'local_guest',
+                name: 'Guest Shopper',
+                email: 'Offline Local Mode',
+                isGuest: true,
+                isLocalOnly: true,
+                providerId: 'local'
+            };
+            await enterAppShell();
+        }
+
         // 6. Guest Mode
         window.loginAsGuest = async function() {
             hideAuthAlert();
@@ -3321,7 +3526,19 @@
                 await signInAnonymously(auth);
                 showToast('Signed in as Cloud Guest');
             } catch (err) {
-                showAuthAlert(friendlyAuthError(err));
+                const code = err?.code || '';
+                const canFallbackLocal = !navigator.onLine
+                    || code === 'auth/network-request-failed'
+                    || code === 'auth/operation-not-supported-in-this-environment'
+                    || code === 'auth/operation-not-allowed'
+                    || code === 'auth/unauthorized-domain'
+                    || code === 'auth/internal-error';
+                if (canFallbackLocal) {
+                    await startLocalGuestSession();
+                    showToast('Signed in using Offline Local Guest mode');
+                } else {
+                    showAuthAlert(friendlyAuthError(err));
+                }
             } finally {
                 if (btn) btn.disabled = false;
             }
@@ -3340,6 +3557,14 @@
 
         window.logoutUser = async function() {
             try {
+                try { localStorage.removeItem('mygrocery_local_guest_active'); } catch (e) {}
+                if (currentUser?.isLocalOnly) {
+                    currentUser = null;
+                    selectedProductIds.clear();
+                    showAuthScreen();
+                    showToast('Signed out successfully');
+                    return;
+                }
                 await signOut(auth);
                 selectedProductIds.clear();
                 showToast('Signed out successfully');
@@ -3414,10 +3639,26 @@
             try {
                 btn.disabled = true;
                 btn.textContent = 'Saving account...';
-                // Create a permanent user and copy current appData to their document
+                // Snapshot guest data BEFORE creating permanent user so onAuthStateChanged does not overwrite it
+                const guestSnapshot = {
+                    products: JSON.parse(JSON.stringify(appData.products || [])),
+                    lists: JSON.parse(JSON.stringify(appData.lists || {})),
+                    priceHistory: JSON.parse(JSON.stringify(appData.priceHistory || [])),
+                    settings: normalizeSettings(appData.settings)
+                };
+                try { localStorage.removeItem('mygrocery_local_guest_active'); } catch (e) {}
                 const cred = await createUserWithEmailAndPassword(auth, email, password);
                 await updateProfile(cred.user, { displayName: email.split('@')[0] });
-                await saveToStorage();
+                appData = guestSnapshot;
+                lastLocalSaveAt = Date.now();
+                saveToLocalCache(cred.user.uid);
+                await setDoc(getUserFirestoreDocRef(cred.user.uid), {
+                    products: appData.products,
+                    lists: appData.lists,
+                    priceHistory: appData.priceHistory,
+                    settings: appData.settings,
+                    updatedAt: lastLocalSaveAt
+                });
                 closeModal('upgradeGuestModal');
                 showToast('Account upgraded! Your grocery lists are now permanent.');
             } catch (err) {
@@ -3506,6 +3747,31 @@
             return `mygrocery_data_${uid}`;
         }
 
+        let lastLocalSaveAt = 0;
+
+        function ensureDataIds() {
+            if (!Array.isArray(appData.products)) appData.products = [];
+            appData.products.forEach((p, idx) => {
+                if (!p.id) p.id = generateId('prod_' + idx);
+            });
+
+            if (!appData.lists || typeof appData.lists !== 'object') appData.lists = {};
+            Object.keys(appData.lists).forEach(dateKey => {
+                if (!Array.isArray(appData.lists[dateKey]) || appData.lists[dateKey].length === 0) {
+                    delete appData.lists[dateKey];
+                    return;
+                }
+                appData.lists[dateKey].forEach((item, idx) => {
+                    if (!item.id) item.id = generateId('item_' + idx);
+                });
+            });
+
+            if (!Array.isArray(appData.priceHistory)) appData.priceHistory = [];
+            appData.priceHistory.forEach((h, idx) => {
+                if (!h.id) h.id = generateId('ph_' + idx);
+            });
+        }
+
         function loadFromLocalCache(uid) {
             try {
                 const raw = localStorage.getItem(getLocalStorageKey(uid));
@@ -3515,12 +3781,9 @@
                     products: Array.isArray(parsed.products) ? parsed.products : [],
                     lists: parsed.lists && typeof parsed.lists === 'object' ? parsed.lists : {},
                     priceHistory: Array.isArray(parsed.priceHistory) ? parsed.priceHistory : [],
-                    settings: {
-                        currency: parsed.settings?.currency || '₹',
-                        theme: parsed.settings?.theme || 'light',
-                        phone: parsed.settings?.phone || currentUser?.phone || ''
-                    }
+                    settings: normalizeSettings(parsed.settings)
                 };
+                ensureDataIds();
                 return true;
             } catch (e) {
                 return false;
@@ -3546,7 +3809,7 @@
                     products: [],
                     lists: {},
                     priceHistory: [],
-                    settings: { currency: '₹', theme: 'light', phone: currentUser.phone || '' }
+                    settings: normalizeSettings({})
                 };
                 seedStarterProducts();
                 saveToLocalCache(currentUser.id);
@@ -3554,6 +3817,10 @@
             updateUserProfileUI();
             applyTheme(appData.settings.theme);
             refreshAllViews();
+
+            if (currentUser.isLocalOnly) {
+                return;
+            }
 
             const docRef = getUserFirestoreDocRef(currentUser.id);
 
@@ -3566,7 +3833,7 @@
                         priceHistory: appData.priceHistory,
                         settings: appData.settings,
                         updatedAt: Date.now()
-                    }, { merge: true });
+                    });
                 }
             } catch (err) {
                 // Silently fall back to local storage if Firestore rules/ad-blocker block cloud
@@ -3575,17 +3842,17 @@
             unsubscribeUserDoc = onSnapshot(docRef, (snapshot) => {
                 if (!snapshot.exists()) return;
                 const parsed = snapshot.data();
+                if (!snapshot.metadata.hasPendingWrites && parsed.updatedAt && parsed.updatedAt < lastLocalSaveAt) {
+                    return;
+                }
                 isApplyingRemoteSnapshot = true;
                 appData = {
                     products: Array.isArray(parsed.products) ? parsed.products : appData.products,
                     lists: parsed.lists && typeof parsed.lists === 'object' ? parsed.lists : appData.lists,
                     priceHistory: Array.isArray(parsed.priceHistory) ? parsed.priceHistory : appData.priceHistory,
-                    settings: {
-                        currency: parsed.settings?.currency || appData.settings.currency || '₹',
-                        theme: parsed.settings?.theme || appData.settings.theme || 'light',
-                        phone: parsed.settings?.phone || currentUser.phone || ''
-                    }
+                    settings: normalizeSettings(parsed.settings, appData.settings)
                 };
+                ensureDataIds();
                 saveToLocalCache(currentUser.id);
                 updateUserProfileUI();
                 applyTheme(appData.settings.theme);
@@ -3598,7 +3865,9 @@
 
         async function saveToStorage() {
             if (!currentUser || isApplyingRemoteSnapshot) return;
+            lastLocalSaveAt = Date.now();
             saveToLocalCache(currentUser.id);
+            if (currentUser.isLocalOnly) return;
             try {
                 const docRef = getUserFirestoreDocRef(currentUser.id);
                 await setDoc(docRef, {
@@ -3606,8 +3875,8 @@
                     lists: appData.lists,
                     priceHistory: appData.priceHistory,
                     settings: appData.settings,
-                    updatedAt: Date.now()
-                }, { merge: true });
+                    updatedAt: lastLocalSaveAt
+                });
             } catch (e) {
                 // Already saved safely to localStorage
             }
@@ -3663,6 +3932,15 @@
             return appData.settings.currency + formatted;
         }
 
+        function formatRate(amount) {
+            const num = parseFloat(amount);
+            if (isNaN(num)) return appData.settings.currency + '0';
+            if (Number.isInteger(num)) return appData.settings.currency + num.toString();
+            const r2 = roundAmount(num);
+            if (Math.abs(num - r2) < 1e-6) return appData.settings.currency + r2.toFixed(2);
+            return appData.settings.currency + parseFloat(num.toFixed(4)).toString();
+        }
+
         function generateId(prefix = 'id') {
             return prefix + '_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
         }
@@ -3688,6 +3966,11 @@
             document.querySelectorAll('[data-nav]').forEach(btn => {
                 btn.classList.toggle('active', btn.getAttribute('data-nav') === viewName);
             });
+
+            const fabBtn = document.querySelector('.fab-add-btn');
+            if (fabBtn) {
+                fabBtn.style.display = (viewName === 'home' || viewName === 'list') ? 'inline-flex' : 'none';
+            }
 
             if (viewName === 'home') renderHome();
             if (viewName === 'list') renderShoppingList();
@@ -3772,15 +4055,16 @@
 
             let recordedTotal = 0;
             todayItems.forEach(item => {
-                if (item.price !== '' && item.price !== null && !isNaN(parseFloat(item.price))) {
-                    recordedTotal += parseFloat(item.price);
+                const amt = getItemTotalAmount(item);
+                if (amt !== null) {
+                    recordedTotal += amt;
                 }
             });
 
             document.getElementById('homeTotalItems').textContent = totalCount;
             document.getElementById('homePurchasedItems').textContent = purchasedItems.length;
             document.getElementById('homePendingItems').textContent = pendingItems.length;
-            document.getElementById('homeTotalAmount').textContent = formatCurrency(recordedTotal);
+            document.getElementById('homeTotalAmount').textContent = formatCurrency(roundAmount(recordedTotal));
 
             const previewContainer = document.getElementById('homePendingPreview');
             if (pendingItems.length === 0) {
@@ -3820,14 +4104,36 @@
             const pendingCount = totalCount - purchasedCount;
 
             let totalSpent = 0;
+            let purchasedTotal = 0;
+            let pendingTotal = 0;
             items.forEach(item => {
-                if (item.price !== '' && item.price !== null && !isNaN(parseFloat(item.price))) {
-                    totalSpent += parseFloat(item.price);
+                const amt = getItemTotalAmount(item);
+                if (amt !== null) {
+                    totalSpent += amt;
+                    if (item.purchased) purchasedTotal += amt;
+                    else pendingTotal += amt;
                 }
             });
 
             document.getElementById('listSummaryCounts').textContent = `${purchasedCount} / ${totalCount} Done`;
-            document.getElementById('listTotalSpent').textContent = `Total: ${formatCurrency(totalSpent)}`;
+            document.getElementById('listTotalSpent').textContent = `Total: ${formatCurrency(roundAmount(totalSpent))}`;
+            const subTotalsEl = document.getElementById('listSubTotals');
+            if (subTotalsEl) {
+                if (totalSpent > 0) {
+                    subTotalsEl.textContent = `Bought: ${formatCurrency(roundAmount(purchasedTotal))} • Pending: ${formatCurrency(roundAmount(pendingTotal))}`;
+                } else {
+                    subTotalsEl.textContent = '';
+                }
+            }
+
+            const bulkBar = document.getElementById('listBulkActionsBar');
+            const clearDoneBtn = document.getElementById('clearPurchasedBtn');
+            if (bulkBar) {
+                bulkBar.style.display = totalCount > 0 ? 'flex' : 'none';
+            }
+            if (clearDoneBtn) {
+                clearDoneBtn.style.display = purchasedCount > 0 ? 'inline-flex' : 'none';
+            }
 
             const percent = totalCount === 0 ? 0 : Math.round((purchasedCount / totalCount) * 100);
             document.getElementById('progressLabel').textContent = `${percent}% Completed`;
@@ -3874,19 +4180,121 @@
             `).join('');
         }
 
+        const UNIT_CONVERSIONS = {
+            g: { group: 'weight', factor: 1 },
+            kg: { group: 'weight', factor: 1000 },
+            ml: { group: 'volume', factor: 1 },
+            litre: { group: 'volume', factor: 1000 },
+            piece: { group: 'count', factor: 1 },
+            dozen: { group: 'count', factor: 12 }
+        };
+
+        function normalizeUnitKey(u) {
+            if (!u) return '';
+            const clean = String(u).toLowerCase().trim();
+            if (/^(kg|kgs|kilogram|kilograms|kilo|kilos)$/.test(clean)) return 'kg';
+            if (/^(g|gm|gms|gram|grams)$/.test(clean)) return 'g';
+            if (/^(l|ltr|ltrs|litre|litres|liter|liters)$/.test(clean)) return 'litre';
+            if (/^(ml|mls|millilitre|millilitres|milliliter|milliliters)$/.test(clean)) return 'ml';
+            if (/^(pc|pcs|piece|pieces)$/.test(clean)) return 'piece';
+            if (/^(pkt|pkts|packet|packets|pack|packs)$/.test(clean)) return 'packet';
+            if (/^(dozen|doz|dozens)$/.test(clean)) return 'dozen';
+            if (/^(box|boxes)$/.test(clean)) return 'box';
+            if (/^(bottle|bottles)$/.test(clean)) return 'bottle';
+            if (/^(can|cans)$/.test(clean)) return 'can';
+            if (/^(bag|bags)$/.test(clean)) return 'bag';
+            if (/^(bunch|bunches)$/.test(clean)) return 'bunch';
+            return clean;
+        }
+
+        function getUnitConversionFactor(fromUnit, toUnit) {
+            const fromKey = normalizeUnitKey(fromUnit);
+            const toKey = normalizeUnitKey(toUnit);
+            if (!fromKey || !toKey) return null;
+            if (fromKey === toKey) return 1;
+            const fromSpec = UNIT_CONVERSIONS[fromKey];
+            const toSpec = UNIT_CONVERSIONS[toKey];
+            if (fromSpec && toSpec && fromSpec.group === toSpec.group) {
+                return fromSpec.factor / toSpec.factor;
+            }
+            return null;
+        }
+
+        function areUnitsCompatible(unitA, unitB) {
+            const a = normalizeUnitKey(unitA);
+            const b = normalizeUnitKey(unitB);
+            if (!a || !b) return true;
+            return getUnitConversionFactor(a, b) !== null;
+        }
+
+        function convertUnitRate(rate, fromRateUnit, toRateUnit) {
+            const num = parseFloat(rate);
+            if (isNaN(num)) return '';
+            const factor = getUnitConversionFactor(toRateUnit, fromRateUnit);
+            if (factor === null) return roundRate(num);
+            return roundRate(num * factor);
+        }
+
+        function roundAmount(num) {
+            return Math.round((num + Number.EPSILON) * 100) / 100;
+        }
+
+        function roundRate(num) {
+            return Math.round((num + Number.EPSILON) * 10000) / 10000;
+        }
+
+        function parsePositiveNum(val, decimals = 4) {
+            if (val === '' || val === null || val === undefined) return '';
+            const n = parseFloat(String(val).trim());
+            if (isNaN(n) || n < 0) return '';
+            if (decimals === 2) return roundAmount(n);
+            if (decimals === 4) return roundRate(n);
+            return n;
+        }
+
+        function getItemEffectiveQty(item) {
+            const q = parsePositiveNum(item?.qty, 4);
+            if (q === '') return 1;
+            return q;
+        }
+
+        function getItemUnitPrice(item) {
+            const up = parsePositiveNum(item?.unitPrice, 4);
+            if (up !== '') return up;
+            const total = parsePositiveNum(item?.price, 2);
+            if (total === '') return '';
+            const effQty = getItemEffectiveQty(item);
+            return effQty > 0 ? roundRate(total / effQty) : 0;
+        }
+
+        function getItemTotalAmount(item) {
+            const p = parsePositiveNum(item?.price, 2);
+            if (p !== '') return p;
+            const up = parsePositiveNum(item?.unitPrice, 4);
+            if (up !== '') return roundAmount(up * getItemEffectiveQty(item));
+            return null;
+        }
+
         function formatQtyUnitBadge(item) {
             const hasQty = item.qty !== '' && item.qty !== null && item.qty !== undefined;
             const hasUnit = item.unit && item.unit.trim() !== '';
             if (!hasQty && !hasUnit) return '';
-            const text = `${hasQty ? item.qty : ''} ${hasUnit ? escapeHTML(item.unit) : ''}`.trim();
+            const unitText = hasUnit ? escapeHTML(item.unit) : '';
+            const up = getItemUnitPrice(item);
+            const effQty = getItemEffectiveQty(item);
+            const ratePart = (hasQty && effQty !== 1 && up !== '' && up > 0)
+                ? ` × ${formatRate(up)}`
+                : '';
+            const text = `${hasQty ? item.qty : ''} ${unitText}`.trim() + ratePart;
             return `<span class="badge">${text}</span>`;
         }
 
         function formatPriceBadge(item) {
-            if (item.price === '' || item.price === null || item.price === undefined || isNaN(parseFloat(item.price))) {
+            const amt = getItemTotalAmount(item);
+            if (amt === null) {
                 return '';
             }
-            return `<span class="badge badge-price">${formatCurrency(item.price)}</span>`;
+            return `<span class="badge badge-price">${formatCurrency(amt)}</span>`;
         }
 
         window.setListFilter = function(filter) {
@@ -3924,59 +4332,189 @@
                 || (productId ? appData.products.find(p => p.id === productId) : null)
                 || (cleanName ? appData.products.find(p => p.name.toLowerCase() === cleanName) : null);
 
-            if (prod) {
+            // Only populate unit if catalog product didn't already have one,
+            // so buying e.g. 500 g doesn't corrupt a ₹/kg catalog unit.
+            if (prod && !prod.unit) {
                 prod.unit = cleanUnit;
             }
             return prod;
         }
 
+        function formatAmountBreakdownHint(qtyVal, unitText, rateVal, totalVal) {
+            const qtyLabel = qtyVal !== '' ? `${qtyVal}${unitText ? ' ' + unitText : ''}` : `1${unitText ? ' ' + unitText : ' unit'}`;
+            const unitKey = normalizeUnitKey(unitText);
+            let equivNote = '';
+            if (unitKey === 'g' && rateVal > 0 && rateVal < 1) {
+                equivNote = ` (${formatRate(roundRate(rateVal * 1000))}/kg)`;
+            } else if (unitKey === 'ml' && rateVal > 0 && rateVal < 1) {
+                equivNote = ` (${formatRate(roundRate(rateVal * 1000))}/litre)`;
+            }
+            return `💰 ${qtyLabel} × ${formatRate(rateVal)}${unitText ? '/' + unitText : ''}${equivNote} = ${formatCurrency(totalVal)}`;
+        }
+
+        function syncQtyRateTotalInputs(qtyId, unitId, rateId, totalId, hintId, changedField) {
+            const qtyEl = document.getElementById(qtyId);
+            const unitEl = document.getElementById(unitId);
+            const rateEl = document.getElementById(rateId);
+            const totalEl = document.getElementById(totalId);
+            const hintEl = document.getElementById(hintId);
+            if (!qtyEl || !rateEl || !totalEl) return;
+
+            const qtyVal = parsePositiveNum(qtyEl.value, 4);
+            const effQty = (qtyVal === '') ? 1 : qtyVal;
+            const unitText = (unitEl?.value || '').trim();
+            let rateVal = parsePositiveNum(rateEl.value, 4);
+            let totalVal = parsePositiveNum(totalEl.value, 2);
+
+            if (changedField === 'unitPrice') {
+                rateEl.dataset.rateUnit = unitText;
+                if (rateVal === '') {
+                    totalEl.value = '';
+                    totalVal = '';
+                } else {
+                    totalVal = roundAmount(effQty * rateVal);
+                    totalEl.value = totalVal;
+                }
+            } else if (changedField === 'total') {
+                rateEl.dataset.rateUnit = unitText;
+                if (totalVal === '') {
+                    rateEl.value = '';
+                    rateVal = '';
+                } else if (effQty > 0) {
+                    rateVal = roundRate(totalVal / effQty);
+                    rateEl.value = rateVal;
+                }
+            } else if (changedField === 'qty') {
+                if (rateVal !== '') {
+                    totalVal = roundAmount(effQty * rateVal);
+                    totalEl.value = totalVal;
+                } else if (totalVal !== '' && effQty > 0) {
+                    rateVal = roundRate(totalVal / effQty);
+                    rateEl.value = rateVal;
+                    rateEl.dataset.rateUnit = unitText;
+                }
+            } else if (changedField === 'unit') {
+                if (rateEl.dataset.autoRate && rateVal !== '') {
+                    const prevRateUnit = rateEl.dataset.rateUnit || '';
+                    const factor = getUnitConversionFactor(unitText, prevRateUnit);
+                    if (factor !== null && factor !== 1) {
+                        rateVal = roundRate(rateVal * factor);
+                        rateEl.value = rateVal;
+                        rateEl.dataset.autoRate = String(rateVal);
+                        rateEl.dataset.rateUnit = normalizeUnitKey(unitText) || unitText;
+                        totalVal = roundAmount(effQty * rateVal);
+                        totalEl.value = totalVal;
+                    } else if (factor === 1) {
+                        rateEl.dataset.rateUnit = normalizeUnitKey(unitText) || unitText;
+                    }
+                }
+            }
+
+            if (hintEl) {
+                if (totalVal !== '' && rateVal !== '') {
+                    hintEl.textContent = formatAmountBreakdownHint(qtyVal, unitText, rateVal, totalVal);
+                    hintEl.style.display = 'flex';
+                } else {
+                    hintEl.style.display = 'none';
+                }
+            }
+        }
+
+        window.recalcAddFormAmounts = function(changedField) {
+            syncQtyRateTotalInputs('listItemQty', 'listItemUnit', 'listItemUnitPrice', 'listItemPrice', 'addAmountBreakdown', changedField);
+        };
+
+        window.recalcEditFormAmounts = function(changedField) {
+            syncQtyRateTotalInputs('editItemQty', 'editItemUnit', 'editItemUnitPrice', 'editItemPrice', 'editAmountBreakdown', changedField);
+        };
+
         window.onListItemNameInput = function(val) {
             const clean = val.trim().toLowerCase();
             const banner = document.getElementById('lastPriceBanner');
             const unitField = document.getElementById('listItemUnit');
-            const isAutoOrEmpty = !unitField.value || unitField.value === unitField.dataset.autoUnit;
+            const unitPriceField = document.getElementById('listItemUnitPrice');
+            const totalField = document.getElementById('listItemPrice');
+            const isAutoOrEmptyUnit = !unitField.value || String(unitField.value) === String(unitField.dataset.autoUnit || '');
+            const isAutoOrEmptyRate = !unitPriceField.value || String(unitPriceField.value) === String(unitPriceField.dataset.autoRate || '');
             suggestedPriceValue = null;
 
             if (!clean) {
                 banner.style.display = 'none';
-                if (isAutoOrEmpty) {
+                if (isAutoOrEmptyUnit) {
                     unitField.value = '';
                     delete unitField.dataset.autoUnit;
                 }
+                if (isAutoOrEmptyRate) {
+                    unitPriceField.value = '';
+                    delete unitPriceField.dataset.autoRate;
+                    delete unitPriceField.dataset.rateUnit;
+                    totalField.value = '';
+                }
+                recalcAddFormAmounts('unit');
                 return;
             }
 
             const matchedProd = appData.products.find(p => p.name.toLowerCase() === clean);
-            if (isAutoOrEmpty) {
-                if (matchedProd && matchedProd.unit) {
-                    unitField.value = matchedProd.unit;
-                    unitField.dataset.autoUnit = matchedProd.unit;
+            const latestHistory = getLatestPriceRecord(clean);
+            if (isAutoOrEmptyUnit) {
+                const autoUnit = (matchedProd && matchedProd.unit) || (latestHistory && latestHistory.unit) || '';
+                if (autoUnit) {
+                    unitField.value = autoUnit;
+                    unitField.dataset.autoUnit = autoUnit;
                 } else {
                     unitField.value = '';
                     delete unitField.dataset.autoUnit;
                 }
             }
 
-            const latestHistory = getLatestPriceRecord(clean);
-            if (latestHistory) {
-                suggestedPriceValue = latestHistory.price;
-                const qtyInfo = latestHistory.qty ? ` (${latestHistory.qty} ${latestHistory.unit || ''})` : '';
-                document.getElementById('lastPriceText').textContent =
-                    `Last price: ${formatCurrency(latestHistory.price)}${qtyInfo}`;
-                banner.style.display = 'flex';
-            } else if (matchedProd && matchedProd.defaultPrice !== '' && !isNaN(parseFloat(matchedProd.defaultPrice))) {
-                suggestedPriceValue = matchedProd.defaultPrice;
-                document.getElementById('lastPriceText').textContent =
-                    `Saved price: ${formatCurrency(matchedProd.defaultPrice)}`;
+            let sourceUnit = '';
+            let rateLabel = '';
+            if (matchedProd && matchedProd.defaultPrice !== '' && !isNaN(parseFloat(matchedProd.defaultPrice))) {
+                suggestedPriceValue = roundRate(parseFloat(matchedProd.defaultPrice));
+                sourceUnit = matchedProd.unit || '';
+                const perUnitLabel = sourceUnit ? ` / ${sourceUnit}` : '';
+                rateLabel = `💡 Current rate: ${formatRate(suggestedPriceValue)}${perUnitLabel} (edit below if changed)`;
+            } else if (latestHistory) {
+                const effHistQty = (latestHistory.qty !== '' && parseFloat(latestHistory.qty) > 0) ? parseFloat(latestHistory.qty) : 1;
+                const histUnitRate = latestHistory.unitPrice !== undefined && latestHistory.unitPrice !== ''
+                    ? roundRate(parseFloat(latestHistory.unitPrice))
+                    : (latestHistory.totalPrice !== undefined && latestHistory.totalPrice !== ''
+                        ? roundRate(parseFloat(latestHistory.totalPrice) / effHistQty)
+                        : roundRate(parseFloat(latestHistory.price) / (latestHistory.isPerUnit ? 1 : effHistQty)));
+
+                suggestedPriceValue = histUnitRate;
+                sourceUnit = latestHistory.unit || '';
+                const perUnitLabel = sourceUnit ? ` / ${sourceUnit}` : '';
+                rateLabel = `💡 Last rate: ${formatRate(histUnitRate)}${perUnitLabel} (edit below if changed)`;
+            }
+
+            const currentUnit = unitField.value.trim();
+            if (suggestedPriceValue !== null) {
+                const unitsCompat = areUnitsCompatible(sourceUnit, currentUnit);
+                if (isAutoOrEmptyRate && unitsCompat) {
+                    const effectiveRate = convertUnitRate(suggestedPriceValue, sourceUnit, currentUnit);
+                    unitPriceField.value = effectiveRate;
+                    unitPriceField.dataset.autoRate = String(effectiveRate);
+                    unitPriceField.dataset.rateUnit = normalizeUnitKey(currentUnit || sourceUnit) || currentUnit || sourceUnit;
+                    recalcAddFormAmounts('unitPrice');
+                } else if (isAutoOrEmptyRate && !unitsCompat) {
+                    unitPriceField.value = '';
+                    delete unitPriceField.dataset.autoRate;
+                    delete unitPriceField.dataset.rateUnit;
+                    totalField.value = '';
+                    recalcAddFormAmounts('unit');
+                }
+                document.getElementById('lastPriceText').textContent = rateLabel;
                 banner.style.display = 'flex';
             } else {
+                if (isAutoOrEmptyRate) {
+                    unitPriceField.value = '';
+                    delete unitPriceField.dataset.autoRate;
+                    delete unitPriceField.dataset.rateUnit;
+                    totalField.value = '';
+                }
                 banner.style.display = 'none';
-            }
-        };
-
-        window.applySuggestedPrice = function() {
-            if (suggestedPriceValue !== null) {
-                document.getElementById('listItemPrice').value = suggestedPriceValue;
+                recalcAddFormAmounts('unit');
             }
         };
 
@@ -3985,6 +4523,7 @@
             const nameInput = document.getElementById('listItemName');
             const qtyInput = document.getElementById('listItemQty');
             const unitInput = document.getElementById('listItemUnit');
+            const unitPriceInput = document.getElementById('listItemUnitPrice');
             const priceInput = document.getElementById('listItemPrice');
             const saveToCatalog = document.getElementById('saveToCatalogCheckbox').checked;
 
@@ -3994,23 +4533,39 @@
                 return;
             }
 
-            const qty = qtyInput.value.trim() !== '' ? parseFloat(qtyInput.value) : '';
+            const qty = parsePositiveNum(qtyInput.value, 4);
             const typedUnit = unitInput.value.trim();
-            const price = priceInput.value.trim() !== '' ? parseFloat(priceInput.value) : '';
+            let unitPrice = parsePositiveNum(unitPriceInput.value, 4);
+            let price = parsePositiveNum(priceInput.value, 2);
+
+            const effQty = (qty === '') ? 1 : qty;
+            if (price === '' && unitPrice !== '') {
+                price = roundAmount(effQty * unitPrice);
+            } else if (price !== '' && unitPrice === '') {
+                unitPrice = effQty > 0 ? roundRate(price / effQty) : '';
+            } else if (unitPrice !== '' && price !== '' && qty !== '') {
+                // Keep price accurate if qty was changed without triggering blur/input
+                const calcTotal = roundAmount(effQty * unitPrice);
+                if (Math.abs(calcTotal - price) > 0.02 && unitPriceInput.dataset.autoRate) {
+                    price = calcTotal;
+                }
+            }
 
             let existingProduct = appData.products.find(p => p.name.toLowerCase() === name.toLowerCase());
             const unit = typedUnit || (existingProduct ? (existingProduct.unit || '') : '');
 
+            let newlyCreatedWithPrice = false;
             if (!existingProduct && saveToCatalog) {
                 existingProduct = {
                     id: generateId('prod'),
                     name: name,
                     unit: unit,
-                    defaultPrice: price !== '' ? price : '',
+                    defaultPrice: unitPrice !== '' ? unitPrice : '',
                     category: '',
                     createdAt: Date.now()
                 };
                 appData.products.push(existingProduct);
+                newlyCreatedWithPrice = unitPrice !== '';
             } else if (existingProduct && typedUnit) {
                 syncProductDefaultUnit(name, typedUnit, existingProduct);
             }
@@ -4025,6 +4580,7 @@
                 name: name,
                 qty: qty,
                 unit: unit,
+                unitPrice: unitPrice,
                 price: price,
                 category: existingProduct ? existingProduct.category : '',
                 purchased: false,
@@ -4034,7 +4590,10 @@
             appData.lists[currentSelectedDate].push(newItem);
 
             if (price !== '' && !isNaN(price)) {
-                recordProductPrice(name, currentSelectedDate, qty, unit, price);
+                recordProductPrice(name, currentSelectedDate, qty, unit, price, unitPrice);
+            }
+            if (newlyCreatedWithPrice) {
+                applyAddedProductPriceToUnpricedLists(existingProduct);
             }
 
             saveToStorage();
@@ -4042,14 +4601,62 @@
             qtyInput.value = '';
             unitInput.value = '';
             delete unitInput.dataset.autoUnit;
+            unitPriceInput.value = '';
+            delete unitPriceInput.dataset.autoRate;
+            delete unitPriceInput.dataset.rateUnit;
             priceInput.value = '';
             document.getElementById('lastPriceBanner').style.display = 'none';
+            const addHint = document.getElementById('addAmountBreakdown');
+            if (addHint) addHint.style.display = 'none';
 
             renderShoppingList();
             renderProducts();
             renderHome();
             showToast(`Added "${name}"`);
         };
+
+        function getResolvedProductRateAndUnit(prod) {
+            const defRate = parsePositiveNum(prod?.defaultPrice, 4);
+            if (defRate !== '') {
+                return { rate: defRate, unit: prod.unit || '' };
+            }
+            const latest = getLatestPriceRecord((prod?.name || '').toLowerCase());
+            if (!latest) return { rate: '', unit: prod?.unit || '' };
+
+            const effHistQty = (latest.qty !== '' && parseFloat(latest.qty) > 0) ? parseFloat(latest.qty) : 1;
+            const rawRate = latest.unitPrice !== undefined && latest.unitPrice !== ''
+                ? roundRate(parseFloat(latest.unitPrice))
+                : (latest.totalPrice !== undefined && latest.totalPrice !== ''
+                    ? roundRate(parseFloat(latest.totalPrice) / effHistQty)
+                    : roundRate(parseFloat(latest.price) / (latest.isPerUnit ? 1 : effHistQty)));
+
+            if (isNaN(rawRate)) return { rate: '', unit: prod?.unit || '' };
+            const targetUnit = prod?.unit || latest.unit || '';
+            if (prod?.unit && latest.unit && !areUnitsCompatible(prod.unit, latest.unit)) {
+                return { rate: rawRate, unit: latest.unit };
+            }
+            return {
+                rate: convertUnitRate(rawRate, latest.unit || '', targetUnit),
+                unit: targetUnit
+            };
+        }
+
+        function createListItemFromProduct(prod) {
+            const { rate, unit } = getResolvedProductRateAndUnit(prod);
+            const hasRate = rate !== '';
+            return {
+                id: generateId('item'),
+                productId: prod.id,
+                name: prod.name,
+                qty: hasRate ? 1 : '',
+                unit: unit,
+                unitPrice: hasRate ? rate : '',
+                price: hasRate ? roundAmount(rate) : '',
+                category: prod.category || '',
+                purchased: false,
+                updatedAt: Date.now()
+            };
+        }
 
         window.quickAddSavedProduct = function(productId) {
             const prod = appData.products.find(p => p.id === productId);
@@ -4059,17 +4666,7 @@
                 appData.lists[currentSelectedDate] = [];
             }
 
-            appData.lists[currentSelectedDate].push({
-                id: generateId('item'),
-                productId: prod.id,
-                name: prod.name,
-                qty: '',
-                unit: prod.unit || '',
-                price: '',
-                category: prod.category || '',
-                purchased: false,
-                updatedAt: Date.now()
-            });
+            appData.lists[currentSelectedDate].push(createListItemFromProduct(prod));
 
             saveToStorage();
             renderShoppingList();
@@ -4111,37 +4708,55 @@
 
             currentSelectedDate = dateISO;
             document.getElementById('editItemId').value = item.id;
+            document.getElementById('editItemDate').value = dateISO;
             document.getElementById('editItemName').value = item.name;
             document.getElementById('editItemQty').value = item.qty !== '' ? item.qty : '';
             document.getElementById('editItemUnit').value = item.unit || '';
-            document.getElementById('editItemPrice').value = item.price !== '' ? item.price : '';
+
+            const totalAmt = getItemTotalAmount(item);
+            const unitRate = getItemUnitPrice(item);
+            const rateEl = document.getElementById('editItemUnitPrice');
+            rateEl.value = unitRate !== '' ? unitRate : '';
+            delete rateEl.dataset.autoRate;
+            rateEl.dataset.rateUnit = item.unit || '';
+            document.getElementById('editItemPrice').value = totalAmt !== null ? totalAmt : '';
             document.getElementById('editItemPurchased').checked = !!item.purchased;
 
+            recalcEditFormAmounts('init');
             openModal('editListItemModal');
         };
 
         window.handleUpdateListItem = function(event) {
             event.preventDefault();
             const itemId = document.getElementById('editItemId').value;
-            const list = appData.lists[currentSelectedDate];
+            const targetDate = document.getElementById('editItemDate').value || currentSelectedDate;
+            const list = appData.lists[targetDate];
             if (!list) return;
 
             const item = list.find(i => i.id === itemId);
             if (!item) return;
 
+            const prevName = item.name;
             const newName = document.getElementById('editItemName').value.trim();
             if (!newName) return;
 
-            const newQty = document.getElementById('editItemQty').value.trim() !== ''
-                ? parseFloat(document.getElementById('editItemQty').value) : '';
+            const newQty = parsePositiveNum(document.getElementById('editItemQty').value, 4);
             const newUnit = document.getElementById('editItemUnit').value.trim();
-            const newPrice = document.getElementById('editItemPrice').value.trim() !== ''
-                ? parseFloat(document.getElementById('editItemPrice').value) : '';
+            let newUnitPrice = parsePositiveNum(document.getElementById('editItemUnitPrice').value, 4);
+            let newPrice = parsePositiveNum(document.getElementById('editItemPrice').value, 2);
             const newPurchased = document.getElementById('editItemPurchased').checked;
+
+            const effQty = (newQty === '') ? 1 : newQty;
+            if (newPrice === '' && newUnitPrice !== '') {
+                newPrice = roundAmount(effQty * newUnitPrice);
+            } else if (newPrice !== '' && newUnitPrice === '') {
+                newUnitPrice = effQty > 0 ? roundRate(newPrice / effQty) : '';
+            }
 
             item.name = newName;
             item.qty = newQty;
             item.unit = newUnit;
+            item.unitPrice = newUnitPrice;
             item.price = newPrice;
             item.purchased = newPurchased;
             item.updatedAt = Date.now();
@@ -4150,8 +4765,13 @@
                 syncProductDefaultUnit(newName, newUnit, null, item.productId);
             }
 
+            if (prevName.toLowerCase() !== newName.toLowerCase() || newPrice === '') {
+                syncDatePriceHistoryFromList(prevName, targetDate);
+            }
             if (newPrice !== '' && !isNaN(newPrice)) {
-                recordProductPrice(newName, currentSelectedDate, newQty, newUnit, newPrice);
+                recordProductPrice(newName, targetDate, newQty, newUnit, newPrice, newUnitPrice);
+            } else {
+                syncDatePriceHistoryFromList(newName, targetDate);
             }
 
             saveToStorage();
@@ -4160,6 +4780,32 @@
             showToast('Item updated');
         };
 
+        window.deleteEditingListItem = function() {
+            const itemId = document.getElementById('editItemId').value;
+            const targetDate = document.getElementById('editItemDate').value || currentSelectedDate;
+            closeModal('editListItemModal');
+            deleteListItem(targetDate, itemId);
+        };
+
+        function syncDatePriceHistoryFromList(productName, dateISO) {
+            const list = appData.lists[dateISO] || [];
+            const nameLower = productName.trim().toLowerCase();
+            const pricedMatches = list.filter(i =>
+                i.name && i.name.toLowerCase() === nameLower &&
+                getItemTotalAmount(i) !== null && getItemTotalAmount(i) > 0
+            );
+            if (pricedMatches.length === 0) {
+                appData.priceHistory = appData.priceHistory.filter(
+                    h => !(h.productName.toLowerCase() === nameLower && h.date === dateISO)
+                );
+            } else {
+                const latestOnDate = pricedMatches[pricedMatches.length - 1];
+                const total = getItemTotalAmount(latestOnDate);
+                const rate = getItemUnitPrice(latestOnDate);
+                upsertPriceHistoryEntry(latestOnDate.name, dateISO, latestOnDate.qty, latestOnDate.unit, total, rate);
+            }
+        }
+
         window.deleteListItem = function(dateISO, itemId) {
             const list = appData.lists[dateISO];
             if (!list) return;
@@ -4167,20 +4813,91 @@
             if (index === -1) return;
 
             const removedItem = list[index];
+            const prevHistoryCopy = appData.priceHistory.map(h => ({ ...h }));
             list.splice(index, 1);
             if (list.length === 0) {
                 delete appData.lists[dateISO];
             }
+            syncDatePriceHistoryFromList(removedItem.name, dateISO);
 
             saveToStorage();
             refreshAllViews();
 
             showToast(`Deleted "${removedItem.name}"`, false, () => {
                 if (!appData.lists[dateISO]) appData.lists[dateISO] = [];
-                appData.lists[dateISO].splice(index, 0, removedItem);
+                appData.lists[dateISO].splice(Math.min(index, appData.lists[dateISO].length), 0, removedItem);
+                appData.priceHistory = prevHistoryCopy;
                 saveToStorage();
                 refreshAllViews();
             });
+        };
+
+        window.confirmClearPurchasedItems = function() {
+            const list = appData.lists[currentSelectedDate] || [];
+            const doneCount = list.filter(i => i.purchased).length;
+            if (doneCount === 0) {
+                showToast('No purchased items to clear.', true);
+                return;
+            }
+            openConfirmDialog(
+                'Clear Purchased Items',
+                `Remove ${doneCount} completed ${doneCount === 1 ? 'item' : 'items'} from ${formatReadableDate(currentSelectedDate)}?`,
+                () => {
+                    const prevList = list.map(i => ({ ...i }));
+                    const prevHistoryCopy = appData.priceHistory.map(h => ({ ...h }));
+                    const remaining = list.filter(i => !i.purchased);
+                    if (remaining.length === 0) {
+                        delete appData.lists[currentSelectedDate];
+                    } else {
+                        appData.lists[currentSelectedDate] = remaining;
+                    }
+                    prevList.filter(i => i.purchased).forEach(item => syncDatePriceHistoryFromList(item.name, currentSelectedDate));
+                    saveToStorage();
+                    refreshAllViews();
+                    showToast(`Cleared ${doneCount} completed items`, false, () => {
+                        appData.lists[currentSelectedDate] = prevList;
+                        appData.priceHistory = prevHistoryCopy;
+                        saveToStorage();
+                        refreshAllViews();
+                    });
+                }
+            );
+        };
+
+        window.confirmDeleteDateList = function(dateISO = currentSelectedDate, requireLock = false) {
+            const list = appData.lists[dateISO] || [];
+            if (list.length === 0) return;
+
+            const performDelete = () => {
+                openConfirmDialog(
+                    'Delete Entire List',
+                    `Delete all ${list.length} items from ${formatReadableDate(dateISO)}?`,
+                    () => {
+                        const prevList = list.map(i => ({ ...i }));
+                        const prevHistoryCopy = appData.priceHistory.map(h => ({ ...h }));
+                        delete appData.lists[dateISO];
+                        prevList.forEach(item => syncDatePriceHistoryFromList(item.name, dateISO));
+                        saveToStorage();
+                        refreshAllViews();
+                        showToast(`Deleted list for ${formatReadableDate(dateISO)}`, false, () => {
+                            appData.lists[dateISO] = prevList;
+                            appData.priceHistory = prevHistoryCopy;
+                            saveToStorage();
+                            refreshAllViews();
+                        });
+                    }
+                );
+            };
+
+            if (requireLock) {
+                requireHistoryPassword(
+                    '🔒 Delete History List',
+                    `Enter your History Password to delete ${formatReadableDate(dateISO)}.`,
+                    performDelete
+                );
+            } else {
+                performDelete();
+            }
         };
 
         window.copyPreviousListToCurrentDate = function() {
@@ -4206,13 +4923,29 @@
             }
 
             sourceItems.forEach(item => {
+                const effQty = getItemEffectiveQty(item);
+                let rate = getItemUnitPrice(item);
+                if (rate === '' || rate === null) {
+                    const matchedProd = appData.products.find(p =>
+                        (item.productId && p.id === item.productId) ||
+                        (item.name && p.name.toLowerCase() === item.name.toLowerCase())
+                    );
+                    if (matchedProd) {
+                        const resolved = getResolvedProductRateAndUnit(matchedProd);
+                        if (resolved.rate !== '' && areUnitsCompatible(resolved.unit, item.unit || '')) {
+                            rate = convertUnitRate(resolved.rate, resolved.unit, item.unit || resolved.unit);
+                        }
+                    }
+                }
+                const hasRate = rate !== '' && rate !== null && !isNaN(rate);
                 appData.lists[targetDate].push({
                     id: generateId('item'),
                     productId: item.productId || null,
                     name: item.name,
                     qty: item.qty,
                     unit: item.unit,
-                    price: '',
+                    unitPrice: hasRate ? rate : '',
+                    price: hasRate ? roundAmount(effQty * rate) : '',
                     category: item.category || '',
                     purchased: false,
                     updatedAt: Date.now()
@@ -4269,10 +5002,10 @@
                     : '';
 
                 let pricePart = '';
-                if (includePrices && item.price !== '' && item.price !== null && !isNaN(parseFloat(item.price))) {
-                    const p = parseFloat(item.price);
-                    totalRecorded += p;
-                    pricePart = ` (${formatCurrency(p)})`;
+                const itemAmt = getItemTotalAmount(item);
+                if (includePrices && itemAmt !== null) {
+                    totalRecorded += itemAmt;
+                    pricePart = ` (${formatCurrency(itemAmt)})`;
                 }
 
                 lines.push(`${checkIcon} ${item.name}${qtyPart}${pricePart}`);
@@ -4280,7 +5013,7 @@
 
             if (includePrices && totalRecorded > 0) {
                 lines.push('');
-                lines.push(`💰 *Total Recorded:* ${formatCurrency(totalRecorded)}`);
+                lines.push(`💰 *Total Recorded:* ${formatCurrency(roundAmount(totalRecorded))}`);
             }
 
             const message = lines.join('\n');
@@ -4330,10 +5063,10 @@
 
             container.innerHTML = filtered.map(p => {
                 const isSelected = selectedProductIds.has(p.id);
-                const latestPrice = getLatestPriceRecord(p.name.toLowerCase());
-                const priceDisplay = latestPrice
-                    ? `Last: ${formatCurrency(latestPrice.price)}`
-                    : (p.defaultPrice !== '' ? `${formatCurrency(p.defaultPrice)}` : '');
+                const resolved = getResolvedProductRateAndUnit(p);
+                const priceDisplay = resolved.rate !== ''
+                    ? `Rate: ${formatRate(resolved.rate)}${resolved.unit ? '/' + escapeHTML(resolved.unit) : ''}`
+                    : '';
 
                 return `
                     <div class="product-card ${isSelected ? 'selected' : ''}">
@@ -4352,7 +5085,7 @@
                         </div>
                         <div class="item-actions">
                             <button class="btn-sm btn-soft" onclick="quickAddSavedProduct('${p.id}')" title="Add to List">+ List</button>
-                            <button class="icon-btn" onclick="openPriceHistoryModal('${escapeHTML(p.name)}')" title="Price History">📈</button>
+                            <button class="icon-btn" onclick="openPriceHistoryModal(decodeURIComponent('${encodeURIComponent(p.name)}'))" title="Price History">📈</button>
                             <button class="icon-btn" onclick="openProductModal('${p.id}')" title="Edit">✏️</button>
                             <button class="icon-btn danger" onclick="confirmDeleteProduct('${p.id}')" title="Delete">🗑️</button>
                         </div>
@@ -4398,17 +5131,7 @@
             selectedProductIds.forEach(id => {
                 const prod = appData.products.find(p => p.id === id);
                 if (prod) {
-                    appData.lists[currentSelectedDate].push({
-                        id: generateId('item'),
-                        productId: prod.id,
-                        name: prod.name,
-                        qty: '',
-                        unit: prod.unit || '',
-                        price: '',
-                        category: prod.category || '',
-                        purchased: false,
-                        updatedAt: Date.now()
-                    });
+                    appData.lists[currentSelectedDate].push(createListItemFromProduct(prod));
                     addedCount++;
                 }
             });
@@ -4416,8 +5139,32 @@
             selectedProductIds.clear();
             saveToStorage();
             renderProducts();
+            renderShoppingList();
             renderHome();
             showToast(`Added ${addedCount} items to list`);
+        };
+
+        window.confirmDeleteSelectedProducts = function() {
+            const count = selectedProductIds.size;
+            if (count === 0) return;
+
+            openConfirmDialog(
+                'Delete Selected Products',
+                `Remove ${count} selected ${count === 1 ? 'product' : 'products'} from catalog? Past purchase records stay safe.`,
+                () => {
+                    const idsToRemove = new Set(selectedProductIds);
+                    const removedProds = appData.products.filter(p => idsToRemove.has(p.id));
+                    appData.products = appData.products.filter(p => !idsToRemove.has(p.id));
+                    selectedProductIds.clear();
+                    saveToStorage();
+                    refreshAllViews();
+                    showToast(`Deleted ${removedProds.length} products`, false, () => {
+                        appData.products.push(...removedProds);
+                        saveToStorage();
+                        refreshAllViews();
+                    });
+                }
+            );
         };
 
         window.openProductModal = function(productId = null) {
@@ -4427,6 +5174,7 @@
             const unitInput = document.getElementById('prodUnitInput');
             const priceInput = document.getElementById('prodPriceInput');
             const catInput = document.getElementById('prodCategoryInput');
+            const deleteBtn = document.getElementById('deleteProductModalBtn');
 
             if (productId) {
                 const prod = appData.products.find(p => p.id === productId);
@@ -4437,6 +5185,7 @@
                 unitInput.value = prod.unit || '';
                 priceInput.value = prod.defaultPrice !== '' ? prod.defaultPrice : '';
                 catInput.value = prod.category || '';
+                if (deleteBtn) deleteBtn.style.display = 'inline-flex';
             } else {
                 title.textContent = 'New Product';
                 idInput.value = '';
@@ -4444,11 +5193,61 @@
                 unitInput.value = '';
                 priceInput.value = '';
                 catInput.value = '';
+                if (deleteBtn) deleteBtn.style.display = 'none';
             }
 
             openModal('productModal');
             setTimeout(() => nameInput.focus(), 100);
         };
+
+        window.deleteEditingProduct = function() {
+            const productId = document.getElementById('editProductId').value;
+            closeModal('productModal');
+            if (productId) confirmDeleteProduct(productId);
+        };
+
+        function applyAddedProductPriceToUnpricedLists(prod) {
+            const rate = parsePositiveNum(prod?.defaultPrice, 4);
+            if (rate === '' || rate <= 0) return 0;
+
+            const nameLower = prod.name.toLowerCase();
+            let updatedCount = 0;
+            const touchedDates = new Set();
+
+            Object.entries(appData.lists).forEach(([dateISO, list]) => {
+                if (!Array.isArray(list)) return;
+                list.forEach(item => {
+                    const matchesProd = (item.productId && item.productId === prod.id)
+                        || (item.name && item.name.toLowerCase() === nameLower);
+                    if (!matchesProd) return;
+
+                    // Only fill items that do not have a price yet (already-priced items stay unchanged)
+                    if (getItemTotalAmount(item) === null) {
+                        if (!item.productId) item.productId = prod.id;
+                        if (!item.unit && prod.unit) item.unit = prod.unit;
+                        if (!areUnitsCompatible(prod.unit || '', item.unit || '')) return;
+                        const itemRate = convertUnitRate(rate, prod.unit || '', item.unit || '');
+                        item.unitPrice = itemRate;
+                        item.price = roundAmount(getItemEffectiveQty(item) * itemRate);
+                        item.updatedAt = Date.now();
+                        updatedCount++;
+                        touchedDates.add(dateISO);
+                    }
+                });
+            });
+
+            // Sync priceHistory for dates whose previously-unpriced items just received a price
+            touchedDates.forEach(dateISO => {
+                const alreadyHasDateHist = appData.priceHistory.some(
+                    h => h.productName.toLowerCase() === nameLower && h.date === dateISO
+                );
+                if (!alreadyHasDateHist) {
+                    syncDatePriceHistoryFromList(prod.name, dateISO);
+                }
+            });
+
+            return updatedCount;
+        }
 
         window.handleSaveProduct = function(event) {
             event.preventDefault();
@@ -4456,7 +5255,7 @@
             const name = document.getElementById('prodNameInput').value.trim();
             const unit = document.getElementById('prodUnitInput').value.trim();
             const priceRaw = document.getElementById('prodPriceInput').value.trim();
-            const defaultPrice = priceRaw !== '' ? parseFloat(priceRaw) : '';
+            const defaultPrice = parsePositiveNum(priceRaw, 4);
             const category = document.getElementById('prodCategoryInput').value.trim();
 
             if (!name) {
@@ -4470,25 +5269,60 @@
                 return;
             }
 
+            let updatedListItems = 0;
+
             if (id) {
                 const prod = appData.products.find(p => p.id === id);
                 if (prod) {
+                    const oldNameLower = prod.name.toLowerCase();
+                    const prevDefaultPrice = parsePositiveNum(prod.defaultPrice);
+                    const wasAddedAmount = prevDefaultPrice === '' && defaultPrice !== '';
+
                     prod.name = name;
                     prod.unit = unit;
                     prod.defaultPrice = defaultPrice;
                     prod.category = category;
+
+                    // Only keep name/category synced if the product itself was renamed or recategorized
+                    if (oldNameLower !== name.toLowerCase()) {
+                        appData.priceHistory.forEach(h => {
+                            if (h.productName.toLowerCase() === oldNameLower) {
+                                h.productName = name;
+                            }
+                        });
+                    }
+                    Object.values(appData.lists).forEach(list => {
+                        list.forEach(item => {
+                            if (item.productId === prod.id) {
+                                if (oldNameLower !== name.toLowerCase()) item.name = name;
+                                if (category) item.category = category;
+                            }
+                        });
+                    });
+
+                    // If an amount was newly ADDED to a product that had no price, fill unpriced list items;
+                    // if an existing price was EDITED, leave purchase lists & price history untouched.
+                    if (wasAddedAmount) {
+                        updatedListItems = applyAddedProductPriceToUnpricedLists(prod);
+                    }
                 }
-                showToast('Product updated');
+                showToast(updatedListItems > 0 ? `Product updated & priced ${updatedListItems} list items` : 'Product updated');
             } else {
-                appData.products.push({
+                const newProd = {
                     id: generateId('prod'),
                     name,
                     unit,
                     defaultPrice,
                     category,
                     createdAt: Date.now()
-                });
-                showToast(`Saved "${name}"`);
+                };
+                appData.products.push(newProd);
+
+                // If a new product is added with an amount, fill any unpriced matching items in purchase lists
+                if (defaultPrice !== '') {
+                    updatedListItems = applyAddedProductPriceToUnpricedLists(newProd);
+                }
+                showToast(updatedListItems > 0 ? `Saved "${name}" & priced ${updatedListItems} list items` : `Saved "${name}"`);
             }
 
             saveToStorage();
@@ -4504,18 +5338,28 @@
                 'Delete Product',
                 `Remove "${prod.name}" from saved catalog? Past purchase records stay safe.`,
                 () => {
+                    const idx = appData.products.findIndex(p => p.id === productId);
                     appData.products = appData.products.filter(p => p.id !== productId);
                     selectedProductIds.delete(productId);
                     saveToStorage();
                     refreshAllViews();
-                    showToast(`Deleted "${prod.name}"`);
+                    showToast(`Deleted "${prod.name}"`, false, () => {
+                        if (idx >= 0) appData.products.splice(Math.min(idx, appData.products.length), 0, prod);
+                        else appData.products.push(prod);
+                        saveToStorage();
+                        refreshAllViews();
+                    });
                 }
             );
         };
 
-        function recordProductPrice(productName, date, qty, unit, price) {
-            const cleanPrice = parseFloat(price);
-            if (isNaN(cleanPrice) || cleanPrice <= 0) return;
+        function upsertPriceHistoryEntry(productName, date, qty, unit, totalPrice, unitPrice = '') {
+            const cleanTotal = parsePositiveNum(totalPrice, 2);
+            if (cleanTotal === '' || cleanTotal <= 0) return null;
+
+            const effQty = (qty !== '' && parseFloat(qty) > 0) ? parseFloat(qty) : 1;
+            const parsedUnitRate = parsePositiveNum(unitPrice, 4);
+            const cleanUnitRate = parsedUnitRate !== '' ? parsedUnitRate : roundRate(cleanTotal / effQty);
 
             const existingIdx = appData.priceHistory.findIndex(
                 h => h.productName.toLowerCase() === productName.toLowerCase() && h.date === date
@@ -4527,7 +5371,10 @@
                 date: date,
                 qty: qty !== '' ? qty : '',
                 unit: unit || '',
-                price: cleanPrice
+                price: cleanUnitRate,
+                unitPrice: cleanUnitRate,
+                totalPrice: cleanTotal,
+                isPerUnit: true
             };
 
             if (existingIdx !== -1) {
@@ -4535,10 +5382,21 @@
             } else {
                 appData.priceHistory.push(entry);
             }
+            return cleanUnitRate;
+        }
+
+        function recordProductPrice(productName, date, qty, unit, totalPrice, unitPrice = '') {
+            const cleanUnitRate = upsertPriceHistoryEntry(productName, date, qty, unit, totalPrice, unitPrice);
+            if (cleanUnitRate === null) return;
 
             const catalogProd = appData.products.find(p => p.name.toLowerCase() === productName.toLowerCase());
-            if (catalogProd) {
-                catalogProd.defaultPrice = cleanPrice;
+            if (catalogProd && parsePositiveNum(catalogProd.defaultPrice, 4) === '') {
+                // Missing price added for product -> convert rate to catalog unit, fill defaultPrice & unpriced items
+                if (!catalogProd.unit && unit) catalogProd.unit = unit;
+                if (areUnitsCompatible(unit || '', catalogProd.unit || '')) {
+                    catalogProd.defaultPrice = convertUnitRate(cleanUnitRate, unit || '', catalogProd.unit || '');
+                    applyAddedProductPriceToUnpricedLists(catalogProd);
+                }
             }
         }
 
@@ -4556,29 +5414,98 @@
                 .sort((a, b) => b.date.localeCompare(a.date));
 
             const container = document.getElementById('priceHistoryContent');
+            const clearBtn = document.getElementById('clearPriceHistoryBtn');
+            const encodedName = encodeURIComponent(productName);
+
             if (records.length === 0) {
                 container.innerHTML = `
                     <div class="empty-state" style="padding: 18px;">
                         <div>No recorded prices yet for "${escapeHTML(productName)}".</div>
                     </div>
                 `;
+                if (clearBtn) clearBtn.style.display = 'none';
             } else {
-                container.innerHTML = `<div class="grocery-list">` + records.map(r => `
-                    <div class="grocery-item" style="justify-content: space-between;">
-                        <div>
-                            <div style="font-weight: 600; font-size: 0.94rem;">${formatReadableDate(r.date)}</div>
-                            <div style="font-size: 0.82rem; color: var(--text-muted);">
-                                ${r.qty ? `${r.qty} ${escapeHTML(r.unit)}` : (r.unit ? `${escapeHTML(r.unit)}` : 'Qty not set')}
+                if (clearBtn) {
+                    clearBtn.style.display = 'inline-flex';
+                    clearBtn.onclick = () => clearProductPriceHistory(decodeURIComponent(encodedName));
+                }
+                container.innerHTML = `<div class="grocery-list">` + records.map(r => {
+                    const effQty = (r.qty !== '' && parseFloat(r.qty) > 0) ? parseFloat(r.qty) : 1;
+                    const rateVal = r.unitPrice !== undefined && r.unitPrice !== ''
+                        ? roundRate(parseFloat(r.unitPrice))
+                        : roundRate(parseFloat(r.price) / (r.isPerUnit ? 1 : effQty));
+                    const totalVal = r.totalPrice !== undefined && r.totalPrice !== ''
+                        ? roundAmount(parseFloat(r.totalPrice))
+                        : (r.isPerUnit ? roundAmount(rateVal * effQty) : roundAmount(parseFloat(r.price)));
+
+                    const qtyLabel = r.qty !== '' && r.qty !== null && r.qty !== undefined
+                        ? `${r.qty} ${escapeHTML(r.unit)}`
+                        : (r.unit ? `1 ${escapeHTML(r.unit)}` : 'Qty not set');
+                    const totalLabel = (r.qty !== '' && r.qty !== null && r.qty !== undefined && effQty !== 1) ? ` • Total: ${formatCurrency(totalVal)}` : '';
+
+                    return `
+                        <div class="grocery-item" style="justify-content: space-between; gap: 8px;">
+                            <div style="flex: 1; min-width: 0;">
+                                <div style="font-weight: 600; font-size: 0.94rem;">${formatReadableDate(r.date)}</div>
+                                <div style="font-size: 0.82rem; color: var(--text-muted);">
+                                    ${qtyLabel}${totalLabel}
+                                </div>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                                <div class="badge badge-price" style="font-size: 0.9rem; padding: 5px 10px;">
+                                    ${formatRate(rateVal)}${r.unit ? '/' + escapeHTML(r.unit) : ''}
+                                </div>
+                                <button type="button" class="icon-btn danger" onclick="deletePriceHistoryEntry('${r.id}', decodeURIComponent('${encodedName}'))" title="Delete price record">🗑️</button>
                             </div>
                         </div>
-                        <div class="badge badge-price" style="font-size: 0.95rem; padding: 5px 10px;">
-                            ${formatCurrency(r.price)}
-                        </div>
-                    </div>
-                `).join('') + `</div>`;
+                    `;
+                }).join('') + `</div>`;
             }
 
             openModal('priceHistoryModal');
+        };
+
+        window.deletePriceHistoryEntry = function(entryId, productName) {
+            const idx = appData.priceHistory.findIndex(h => h.id === entryId);
+            if (idx === -1) return;
+            const removed = appData.priceHistory[idx];
+            appData.priceHistory.splice(idx, 1);
+            saveToStorage();
+            refreshAllViews();
+            openPriceHistoryModal(productName);
+            showToast('Price entry deleted', false, () => {
+                appData.priceHistory.splice(Math.min(idx, appData.priceHistory.length), 0, removed);
+                saveToStorage();
+                refreshAllViews();
+                if (document.getElementById('priceHistoryModal').classList.contains('open')) {
+                    openPriceHistoryModal(productName);
+                }
+            });
+        };
+
+        window.clearProductPriceHistory = function(productName) {
+            requireHistoryPassword(
+                '🔒 Clear Price History',
+                `Enter your History Password to clear price history for "${productName}".`,
+                () => {
+                    openConfirmDialog(
+                        'Clear Price History',
+                        `Delete all recorded price entries for "${productName}"?`,
+                        () => {
+                            const removed = appData.priceHistory.filter(h => h.productName.toLowerCase() === productName.toLowerCase());
+                            appData.priceHistory = appData.priceHistory.filter(h => h.productName.toLowerCase() !== productName.toLowerCase());
+                            saveToStorage();
+                            refreshAllViews();
+                            openPriceHistoryModal(productName);
+                            showToast(`Cleared price history for "${productName}"`, false, () => {
+                                appData.priceHistory.push(...removed);
+                                saveToStorage();
+                                refreshAllViews();
+                            });
+                        }
+                    );
+                }
+            );
         };
 
         /* ======================================================================
@@ -4592,6 +5519,11 @@
                 .filter(d => appData.lists[d] && appData.lists[d].length > 0)
                 .sort()
                 .reverse();
+
+            const clearAllHistBtn = document.getElementById('clearAllHistoryBtn');
+            if (clearAllHistBtn) {
+                clearAllHistBtn.style.display = allDates.length > 0 ? 'inline-flex' : 'none';
+            }
 
             const filteredDates = allDates.filter(dateISO => {
                 if (dateFilter && dateISO !== dateFilter) return false;
@@ -4618,7 +5550,8 @@
                 const pending = items.length - purchased;
                 let totalSpent = 0;
                 items.forEach(i => {
-                    if (i.price !== '' && !isNaN(parseFloat(i.price))) totalSpent += parseFloat(i.price);
+                    const amt = getItemTotalAmount(i);
+                    if (amt !== null) totalSpent += amt;
                 });
 
                 return `
@@ -4627,28 +5560,62 @@
                             <div>
                                 <h3 class="card-title">${formatReadableDate(dateISO)}</h3>
                                 <div class="page-subtitle">
-                                    ${items.length} items (${purchased} done, ${pending} left) • <strong>${formatCurrency(totalSpent)}</strong>
+                                    ${items.length} items (${purchased} done, ${pending} left) • <strong>${formatCurrency(roundAmount(totalSpent))}</strong>
                                 </div>
                             </div>
                         </div>
 
                         <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;">
-                            ${items.map(item => `
-                                <span class="badge" style="${item.purchased ? 'text-decoration: line-through; opacity: 0.72;' : 'border: 1px solid var(--border-color);'}">
-                                    ${item.purchased ? '☑' : '☐'} ${escapeHTML(item.name)}
-                                    ${item.qty ? ` (${item.qty}${item.unit ? ' ' + escapeHTML(item.unit) : ''})` : ''}
-                                    ${item.price !== '' ? ` — ${formatCurrency(item.price)}` : ''}
-                                </span>
-                            `).join('')}
+                            ${items.map(item => {
+                                const itemAmt = getItemTotalAmount(item);
+                                return `
+                                    <span class="badge" style="${item.purchased ? 'text-decoration: line-through; opacity: 0.72;' : 'border: 1px solid var(--border-color);'}">
+                                        ${item.purchased ? '☑' : '☐'} ${escapeHTML(item.name)}
+                                        ${item.qty ? ` (${item.qty}${item.unit ? ' ' + escapeHTML(item.unit) : ''})` : ''}
+                                        ${itemAmt !== null ? ` — ${formatCurrency(itemAmt)}` : ''}
+                                    </span>
+                                `;
+                            }).join('')}
                         </div>
 
-                        <div class="mobile-row-2">
-                            <button class="btn-sm btn-soft" onclick="openListForDate('${dateISO}')">✏️ Open & Edit</button>
-                            <button class="btn-sm btn-secondary" onclick="openCopyListModal('${dateISO}')">📋 Copy List</button>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button class="btn-sm btn-soft" style="flex: 1 1 120px;" onclick="openListForDate('${dateISO}')">✏️ Open & Edit</button>
+                            <button class="btn-sm btn-secondary" style="flex: 1 1 100px;" onclick="openCopyListModal('${dateISO}')">📋 Copy</button>
+                            <button class="btn-sm btn-danger" onclick="confirmDeleteDateList('${dateISO}', true)" title="Delete this shopping date">🗑️ Delete</button>
                         </div>
                     </div>
                 `;
             }).join('');
+        };
+
+        window.confirmClearAllHistory = function() {
+            const datesCount = Object.keys(appData.lists).filter(d => (appData.lists[d] || []).length > 0).length;
+            if (datesCount === 0 && appData.priceHistory.length === 0) return;
+
+            requireHistoryPassword(
+                '🔒 Clear All Purchase History',
+                `Enter your History Password to delete all ${datesCount} shopping ${datesCount === 1 ? 'list' : 'lists'} and price history.`,
+                () => {
+                    openConfirmDialog(
+                        'Clear All Purchase History',
+                        `Delete all ${datesCount} saved shopping ${datesCount === 1 ? 'list' : 'lists'} and price history? Your saved product catalog stays intact.`,
+                        () => {
+                            const prevLists = JSON.parse(JSON.stringify(appData.lists));
+                            const prevPriceHist = appData.priceHistory.map(h => ({ ...h }));
+                            appData.lists = {};
+                            appData.priceHistory = [];
+                            saveToStorage();
+                            refreshAllViews();
+                            showToast('All purchase history cleared', false, () => {
+                                appData.lists = prevLists;
+                                appData.priceHistory = prevPriceHist;
+                                saveToStorage();
+                                refreshAllViews();
+                            });
+                        }
+                    );
+                }
+            );
         };
 
         window.clearHistoryFilters = function() {
@@ -4868,8 +5835,8 @@
                         const qtyPart = (hasQty || hasUnit)
                             ? ` – ${hasQty ? item.qty : ''} ${hasUnit ? item.unit : ''}`.trimEnd()
                             : '';
-                        const hasPrice = item.price !== '' && item.price !== null && !isNaN(parseFloat(item.price));
-                        const pricePart = hasPrice ? ` (${formatCurrency(parseFloat(item.price))})` : '';
+                        const hasPrice = getItemTotalAmount(item);
+                        const pricePart = hasPrice !== null ? ` (${formatCurrency(hasPrice)})` : '';
                         lines.push(`${checkIcon} ${item.name}${qtyPart}${pricePart}`);
                     });
                 });
@@ -5011,8 +5978,9 @@
                 let daySpent = 0;
 
                 items.forEach(item => {
-                    const hasValidPrice = item.price !== '' && item.price !== null && !isNaN(parseFloat(item.price));
-                    const priceVal = hasValidPrice ? parseFloat(item.price) : 0;
+                    const itemTotal = getItemTotalAmount(item);
+                    const hasValidPrice = itemTotal !== null;
+                    const priceVal = hasValidPrice ? itemTotal : 0;
 
                     if (item.purchased) {
                         purchasedCount++;
@@ -5038,11 +6006,18 @@
                     }
                 });
 
-                dailyTotals[dateISO] = daySpent;
+                dailyTotals[dateISO] = roundAmount(daySpent);
+            });
+
+            Object.keys(categoryTotals).forEach(k => {
+                categoryTotals[k] = roundAmount(categoryTotals[k]);
+            });
+            Object.keys(productFrequency).forEach(k => {
+                productFrequency[k].spent = roundAmount(productFrequency[k].spent);
             });
 
             return {
-                totalSpent,
+                totalSpent: roundAmount(totalSpent),
                 purchasedCount,
                 pricedCount,
                 tripsCount,
@@ -5053,11 +6028,166 @@
         }
 
         /* ======================================================================
-           11. SETTINGS, THEME, BACKUP & VOICE INPUT
+           11. SETTINGS, HISTORY PASSWORD LOCK, THEME, BACKUP & VOICE INPUT
            ====================================================================== */
+        let pendingHistoryUnlockAction = null;
+
+        function getHistoryPasswordHash() {
+            return appData.settings?.historyPasswordHash || hashHistoryPassword('1234');
+        }
+
+        function isHistoryLockEnabled() {
+            return appData.settings?.historyLockEnabled !== false;
+        }
+
+        function isUsingDefaultHistoryPassword() {
+            return !appData.settings?.historyPasswordHash || appData.settings?.historyPasswordIsDefault === true;
+        }
+
+        function requireHistoryPassword(title, desc, onUnlocked) {
+            if (!isHistoryLockEnabled()) {
+                onUnlocked();
+                return;
+            }
+            pendingHistoryUnlockAction = onUnlocked;
+            const titleEl = document.getElementById('historyPassPromptTitle');
+            const descEl = document.getElementById('historyPassPromptDesc');
+            const inputEl = document.getElementById('historyPassPromptInput');
+            const errEl = document.getElementById('historyPassPromptError');
+            const hintEl = document.getElementById('historyPassDefaultHint');
+
+            if (titleEl) titleEl.textContent = title || '🔒 Password Required';
+            if (descEl) descEl.textContent = desc || 'Enter your History Lock password to continue.';
+            if (inputEl) {
+                inputEl.value = '';
+                inputEl.type = 'password';
+            }
+            if (errEl) errEl.style.display = 'none';
+            if (hintEl) hintEl.style.display = isUsingDefaultHistoryPassword() ? 'block' : 'none';
+
+            openModal('historyPasswordModal');
+            setTimeout(() => inputEl?.focus(), 120);
+        }
+
+        window.closeHistoryPasswordModal = function() {
+            pendingHistoryUnlockAction = null;
+            const inputEl = document.getElementById('historyPassPromptInput');
+            if (inputEl) inputEl.value = '';
+            closeModal('historyPasswordModal');
+        };
+
+        window.submitHistoryPasswordPrompt = function(event) {
+            event.preventDefault();
+            const inputEl = document.getElementById('historyPassPromptInput');
+            const errEl = document.getElementById('historyPassPromptError');
+            const entered = inputEl ? inputEl.value : '';
+
+            if (!entered || hashHistoryPassword(entered) !== getHistoryPasswordHash()) {
+                if (errEl) errEl.style.display = 'block';
+                if (inputEl) {
+                    inputEl.select();
+                    inputEl.focus();
+                }
+                return;
+            }
+
+            const action = pendingHistoryUnlockAction;
+            pendingHistoryUnlockAction = null;
+            if (inputEl) inputEl.value = '';
+            closeModal('historyPasswordModal');
+            if (typeof action === 'function') action();
+        };
+
+        window.handleToggleHistoryLock = function(checkbox) {
+            const wantEnabled = checkbox.checked;
+            if (!wantEnabled) {
+                // Verify current password before turning off protection
+                checkbox.checked = true;
+                requireHistoryPassword(
+                    '🔓 Disable History Lock',
+                    'Enter your current History Password to turn off protection.',
+                    () => {
+                        appData.settings.historyLockEnabled = false;
+                        saveToStorage();
+                        renderSettings();
+                        showToast('History password lock disabled');
+                    }
+                );
+            } else {
+                appData.settings.historyLockEnabled = true;
+                if (!appData.settings.historyPasswordHash) {
+                    appData.settings.historyPasswordHash = hashHistoryPassword('1234');
+                    appData.settings.historyPasswordIsDefault = true;
+                }
+                saveToStorage();
+                renderSettings();
+                showToast('History password lock enabled');
+            }
+        };
+
+        window.handleChangeHistoryPassword = function(event) {
+            event.preventDefault();
+            const curEl = document.getElementById('currentHistoryPassInput');
+            const newEl = document.getElementById('newHistoryPassInput');
+            const confEl = document.getElementById('confirmNewHistoryPassInput');
+
+            const currentVal = curEl ? curEl.value : '';
+            const newVal = newEl ? newEl.value : '';
+            const confirmVal = confEl ? confEl.value : '';
+
+            if (hashHistoryPassword(currentVal) !== getHistoryPasswordHash()) {
+                showToast('Current history password is incorrect.', true);
+                curEl?.focus();
+                curEl?.select();
+                return;
+            }
+
+            if (newVal.length < 4) {
+                showToast('New password must be at least 4 characters.', true);
+                newEl?.focus();
+                return;
+            }
+
+            if (newVal !== confirmVal) {
+                showToast('New passwords do not match.', true);
+                confEl?.focus();
+                return;
+            }
+
+            appData.settings.historyPasswordHash = hashHistoryPassword(newVal);
+            appData.settings.historyPasswordIsDefault = false;
+            appData.settings.historyLockEnabled = true;
+
+            saveToStorage();
+            document.getElementById('changeHistoryPassForm')?.reset();
+            renderSettings();
+            showToast('History password updated successfully!');
+        };
+
         function renderSettings() {
             document.getElementById('currencySymbolSelect').value = appData.settings.currency || '₹';
             document.getElementById('themeModeSelect').value = appData.settings.theme || 'light';
+
+            const lockToggle = document.getElementById('historyLockToggle');
+            const lockBadge = document.getElementById('settingsHistoryLockBadge');
+            const lockNote = document.getElementById('settingsHistoryPassNote');
+            const enabled = isHistoryLockEnabled();
+
+            if (lockToggle) lockToggle.checked = enabled;
+            if (lockBadge) {
+                lockBadge.textContent = enabled ? '🔒 Protected' : '🔓 Disabled';
+                lockBadge.style.backgroundColor = enabled ? '' : 'var(--bg-secondary)';
+                lockBadge.style.color = enabled ? '' : 'var(--text-muted)';
+            }
+            if (lockNote) {
+                if (!enabled) {
+                    lockNote.textContent = 'History password lock is currently disabled. Enable it to protect clearing history.';
+                } else if (isUsingDefaultHistoryPassword()) {
+                    lockNote.textContent = 'Default password is "1234". Enter it below as Current Password to set your own.';
+                } else {
+                    lockNote.textContent = 'Custom history password is active and synced across your devices.';
+                }
+            }
         }
 
         window.saveSettings = function() {
@@ -5124,9 +6254,10 @@
                         products: imported.products || [],
                         lists: imported.lists || {},
                         priceHistory: imported.priceHistory || [],
-                        settings: imported.settings || { currency: '₹', theme: 'light' }
+                        settings: normalizeSettings(imported.settings, appData.settings)
                     };
 
+                    ensureDataIds();
                     await saveToStorage();
                     applyTheme(appData.settings.theme);
                     refreshAllViews();
@@ -5140,20 +6271,31 @@
         };
 
         window.confirmClearAllData = function() {
-            openConfirmDialog(
-                'Reset Profile Data',
-                'Delete all shopping lists, saved products, and price history from your cloud profile?',
-                async () => {
-                    appData = {
-                        products: [],
-                        lists: {},
-                        priceHistory: [],
-                        settings: { currency: '₹', theme: 'light', phone: currentUser?.phone || '' }
-                    };
-                    seedStarterProducts();
-                    await saveToStorage();
-                    refreshAllViews();
-                    showToast('Profile data reset');
+            requireHistoryPassword(
+                '🔒 Reset Profile Data',
+                'Enter your History Password to reset all profile data.',
+                () => {
+                    openConfirmDialog(
+                        'Reset Profile Data',
+                        'Delete all shopping lists, saved products, and price history from your cloud profile?',
+                        async () => {
+                            const keptSecurity = {
+                                historyLockEnabled: appData.settings.historyLockEnabled,
+                                historyPasswordHash: appData.settings.historyPasswordHash,
+                                historyPasswordIsDefault: appData.settings.historyPasswordIsDefault
+                            };
+                            appData = {
+                                products: [],
+                                lists: {},
+                                priceHistory: [],
+                                settings: normalizeSettings(keptSecurity)
+                            };
+                            seedStarterProducts();
+                            await saveToStorage();
+                            refreshAllViews();
+                            showToast('Profile data reset');
+                        }
+                    );
                 }
             );
         };
@@ -5165,21 +6307,7 @@
         let bulkParseTimeout = null;
 
         function normalizeBulkUnit(u) {
-            if (!u) return '';
-            u = u.toLowerCase().trim();
-            if (/^(kg|kgs|kilogram|kilograms|kilo|kilos)$/.test(u)) return 'kg';
-            if (/^(g|gm|gms|gram|grams)$/.test(u)) return 'g';
-            if (/^(l|ltr|ltrs|litre|litres|liter|liters)$/.test(u)) return 'litre';
-            if (/^(ml|mls|millilitre|millilitres)$/.test(u)) return 'ml';
-            if (/^(pc|pcs|piece|pieces)$/.test(u)) return 'piece';
-            if (/^(pkt|pkts|packet|packets|pack|packs)$/.test(u)) return 'packet';
-            if (/^(dozen|doz)$/.test(u)) return 'dozen';
-            if (/^(box|boxes)$/.test(u)) return 'box';
-            if (/^(bottle|bottles)$/.test(u)) return 'bottle';
-            if (/^(can|cans)$/.test(u)) return 'can';
-            if (/^(bag|bags)$/.test(u)) return 'bag';
-            if (/^(bunch|bunches)$/.test(u)) return 'bunch';
-            return u;
+            return normalizeUnitKey(u);
         }
 
         function guessBulkCategory(name) {
@@ -5205,36 +6333,134 @@
             return '';
         }
 
+        const BULK_UNIT_PATTERN = '(kg|kgs|kilogram|kilograms|kilo|kilos|g|gm|gms|gram|grams|l|ltr|ltrs|litre|litres|liter|liters|ml|mls|millilitre|millilitres|milliliter|milliliters|pc|pcs|piece|pieces|packet|packets|pkt|pkts|pack|packs|box|boxes|bottle|bottles|dozen|doz|dozens|can|cans|bag|bags|bunch|bunches)';
+
+        function parseBulkPriceToken(rawPriceToken) {
+            const txt = (rawPriceToken || '').trim();
+            if (!txt) return { priceMode: '', amount: '', rateUnit: '' };
+
+            const isTotal = /^(?:for|total[:\s]*|=)|(?:\btotal\b)/i.test(txt);
+            const numMatch = txt.match(/([0-9]+(?:\.[0-9]+)?)/);
+            if (!numMatch) return { priceMode: '', amount: '', rateUnit: '' };
+            const amount = parseFloat(numMatch[1]);
+            if (isNaN(amount)) return { priceMode: '', amount: '', rateUnit: '' };
+
+            let rateUnit = '';
+            const rateUnitMatch = txt.match(new RegExp('(?:/|per)\\s*' + BULK_UNIT_PATTERN + '\\b', 'i'));
+            if (rateUnitMatch) {
+                rateUnit = normalizeBulkUnit(rateUnitMatch[1]);
+            }
+
+            return {
+                priceMode: isTotal ? 'total' : 'unit',
+                amount,
+                rateUnit
+            };
+        }
+
+        function buildBulkItemResult(name, qty, unit, rawPrice, priceMode = 'unit', rateUnit = '') {
+            const cleanName = name.charAt(0).toUpperCase() + name.slice(1);
+            const cleanQty = (qty !== '' && qty !== null && qty !== undefined && !isNaN(qty)) ? roundRate(parseFloat(qty)) : '';
+            const effQty = (cleanQty === '') ? 1 : cleanQty;
+            const cleanUnit = unit || '';
+
+            let cleanUnitPrice = '';
+            let cleanTotal = '';
+            let rawUnitPrice = '';
+
+            if (rawPrice !== '' && rawPrice !== null && rawPrice !== undefined && !isNaN(rawPrice)) {
+                const numPrice = parseFloat(rawPrice);
+                if (priceMode === 'total') {
+                    cleanTotal = roundAmount(numPrice);
+                    cleanUnitPrice = effQty > 0 ? roundRate(cleanTotal / effQty) : '';
+                    rawUnitPrice = cleanUnitPrice;
+                } else {
+                    rawUnitPrice = roundRate(numPrice);
+                    if (rateUnit && cleanUnit && areUnitsCompatible(rateUnit, cleanUnit)) {
+                        cleanUnitPrice = convertUnitRate(rawUnitPrice, rateUnit, cleanUnit);
+                    } else {
+                        cleanUnitPrice = rawUnitPrice;
+                    }
+                    cleanTotal = roundAmount(effQty * cleanUnitPrice);
+                }
+            }
+
+            return {
+                name: cleanName,
+                qty: cleanQty,
+                unit: cleanUnit,
+                unitPrice: cleanUnitPrice,
+                price: cleanTotal,
+                rateUnit: rateUnit || '',
+                rawUnitPrice
+            };
+        }
+
         function parseBulkLineItem(rawLine) {
             let str = rawLine.trim();
             if (!str) return null;
             str = str.replace(/^[\s*•\-–—\d]+[.)\]\-:]\s*/, '').trim();
             if (!str) return null;
 
-            let price = '';
+            let unitPrice = '';
+            let totalPrice = '';
+            let priceMode = 'unit';
+            let rateUnit = '';
             let qty = '';
             let unit = '';
 
-            const priceCurrencyMatch = str.match(/(?:@|for|\bprice[:\s]*|₹|rs\.?|inr|\$|€|£|aed)\s*([0-9]+(?:\.[0-9]+)?)/i);
-            if (priceCurrencyMatch) {
-                price = parseFloat(priceCurrencyMatch[1]);
-                str = str.replace(priceCurrencyMatch[0], ' ').trim();
+            const totalMatch = str.match(/(?:^|\s)(?:for|total[:\s]*|=)\s*(?:₹|(?<![a-zA-Z])rs\.?|(?<![a-zA-Z])inr|\$|€|£|(?<![a-zA-Z])aed)?\s*([0-9]+(?:\.[0-9]+)?)\s*(?:(?<![a-zA-Z])rs|(?<![a-zA-Z])inr|\$|€|£|\/-)?\b/i);
+            if (totalMatch) {
+                totalPrice = parseFloat(totalMatch[1]);
+                priceMode = 'total';
+                str = str.replace(totalMatch[0], ' ').trim();
+            } else {
+                const atRateRegex = new RegExp('@\\s*(?:₹|(?<![a-zA-Z])rs\\.?|(?<![a-zA-Z])inr|\\$|€|£|(?<![a-zA-Z])aed)?\\s*([0-9]+(?:\\.[0-9]+)?)(?:\\s*(?:/|per)\\s*(?:' + BULK_UNIT_PATTERN + '|unit))?\\s*(?:(?<![a-zA-Z])rs|(?<![a-zA-Z])inr|\\$|€|£|/-)?', 'i');
+                const atRateMatch = str.match(atRateRegex);
+                if (atRateMatch) {
+                    unitPrice = parseFloat(atRateMatch[1]);
+                    if (atRateMatch[2]) rateUnit = normalizeBulkUnit(atRateMatch[2]);
+                    str = str.replace(atRateMatch[0], ' ').trim();
+                } else {
+                    const priceCurrencyRegex = new RegExp('(?:(?<![a-zA-Z])price[:\\s]*|₹|(?<![a-zA-Z])rs\\.?|(?<![a-zA-Z])inr|\\$|€|£|(?<![a-zA-Z])aed)\\s*([0-9]+(?:\\.[0-9]+)?)(?:\\s*(?:/|per)\\s*(?:' + BULK_UNIT_PATTERN + '|unit))?\\s*(?:(?<![a-zA-Z])rs|(?<![a-zA-Z])inr|\\$|€|£|/-)?', 'i');
+                    const priceCurrencyMatch = str.match(priceCurrencyRegex);
+                    if (priceCurrencyMatch) {
+                        unitPrice = parseFloat(priceCurrencyMatch[1]);
+                        if (priceCurrencyMatch[2]) rateUnit = normalizeBulkUnit(priceCurrencyMatch[2]);
+                        str = str.replace(priceCurrencyMatch[0], ' ').trim();
+                    } else {
+                        const perUnitPriceRegex = new RegExp('\\b([0-9]+(?:\\.[0-9]+)?)\\s*(?:/|per)\\s*' + BULK_UNIT_PATTERN + '\\b', 'i');
+                        const perUnitMatch = str.match(perUnitPriceRegex);
+                        if (perUnitMatch) {
+                            unitPrice = parseFloat(perUnitMatch[1]);
+                            rateUnit = normalizeBulkUnit(perUnitMatch[2]);
+                            str = str.replace(perUnitMatch[0], ' ').trim();
+                        }
+                    }
+                }
             }
 
-            if (price === '') {
-                const trailingPriceMatch = str.match(/[-,\s]+(?:₹|rs\.?|\$)?\s*([0-9]+(?:\.[0-9]+)?)\s*(?:rs|inr|\$|€|£|\/-)?$/i);
+            if (unitPrice === '' && totalPrice === '') {
+                const multMatch = str.match(/(\b[0-9]+(?:\.[0-9]+)?\s*(?:[a-zA-Z]+)?)\s*[x×*]\s*(?:₹|(?<![a-zA-Z])rs\.?)?\s*([0-9]+(?:\.[0-9]+)?)\s*(?:(?<![a-zA-Z])rs|(?<![a-zA-Z])inr|\$|€|£|\/-)?$/i);
+                if (multMatch) {
+                    unitPrice = parseFloat(multMatch[2]);
+                    str = str.substring(0, multMatch.index) + multMatch[1];
+                }
+            }
+
+            if (unitPrice === '' && totalPrice === '') {
+                const trailingPriceMatch = str.match(/[-,\s]+(?:₹|(?<![a-zA-Z])rs\.?|\$)?\s*([0-9]+(?:\.[0-9]+)?)\s*(?:(?<![a-zA-Z])rs|(?<![a-zA-Z])inr|\$|€|£|\/-)?$/i);
                 if (trailingPriceMatch) {
                     const candidatePrice = parseFloat(trailingPriceMatch[1]);
                     const remaining = str.substring(0, trailingPriceMatch.index).trim();
                     if (/[a-zA-Z]/.test(remaining)) {
-                        price = candidatePrice;
+                        unitPrice = candidatePrice;
                         str = remaining;
                     }
                 }
             }
 
-            const unitPattern = '(kg|kgs|kilogram|kilograms|kilo|kilos|g|gm|gms|gram|grams|l|ltr|ltrs|litre|litres|liter|liters|ml|mls|millilitre|millilitres|pc|pcs|piece|pieces|packet|packets|pkt|pkts|pack|packs|box|boxes|bottle|bottles|dozen|doz|can|cans|bag|bags|bunch|bunches)';
-            const qtyUnitRegex = new RegExp('\\(?\\b([0-9]+(?:\\.[0-9]+)?)\\s*' + unitPattern + '\\b\\)?', 'i');
+            const qtyUnitRegex = new RegExp('\\(?\\b([0-9]+(?:\\.[0-9]+)?)\\s*' + BULK_UNIT_PATTERN + '\\b\\)?', 'i');
             const qtyUnitMatch = str.match(qtyUnitRegex);
             if (qtyUnitMatch) {
                 qty = parseFloat(qtyUnitMatch[1]);
@@ -5259,14 +6485,9 @@
                           .trim();
 
             if (!name) return null;
-            name = name.charAt(0).toUpperCase() + name.slice(1);
 
-            return {
-                name,
-                qty: qty !== '' && !isNaN(qty) ? qty : '',
-                unit: unit || '',
-                price: price !== '' && !isNaN(price) ? price : ''
-            };
+            const rawPriceVal = priceMode === 'total' ? totalPrice : unitPrice;
+            return buildBulkItemResult(name, qty, unit, rawPriceVal, priceMode, rateUnit);
         }
 
         function parseBulkItemsText(text) {
@@ -5287,51 +6508,55 @@
                     }
                 }
 
-                if (line.includes(',')) {
-                    const parts = line.split(',').map(p => p.trim());
+                const delimiter = line.includes(',') ? ',' : (line.includes('\t') ? '\t' : '');
+                if (delimiter) {
+                    const parts = line.split(delimiter).map(p => p.trim());
                     const p1 = parts[1] || '';
                     const p2 = parts[2] || '';
                     const p3 = parts[3] || '';
 
                     const p1IsNum = /^([0-9]+(?:\.[0-9]+)?)$/.test(p1);
-                    const p1HasUnit = /^([0-9]+(?:\.[0-9]+)?)\s*([a-zA-Z]+)$/.test(p1);
+                    const p1HasUnit = new RegExp('^([0-9]+(?:\\.[0-9]+)?)\\s*' + BULK_UNIT_PATTERN + '$', 'i').test(p1);
+                    const p1IsPrice = /^(?:₹|rs\.?|inr|\$|€|£|aed|for|total|@)/i.test(p1) || new RegExp('^[0-9]+(?:\\.[0-9]+)?\\s*(?:/|per)\\s*' + BULK_UNIT_PATTERN + '$', 'i').test(p1);
 
-                    if (parts.length >= 3 && (p1IsNum || p1HasUnit || p1 === '')) {
-                        let name = parts[0];
+                    // 2-column structured row like "Rice, 5kg" or "Rice, ₹64"
+                    if (parts.length === 2 && (p1IsNum || p1HasUnit || p1IsPrice)) {
+                        const item = parseBulkLineItem(`${parts[0]} ${p1}`);
+                        if (item) results.push(item);
+                        continue;
+                    }
+
+                    const p2IsUnit = p2 !== '' && isNaN(parseFloat(p2.replace(/[^0-9.]/g, ''))) && !/^(?:for|total)/i.test(p2);
+
+                    if (parts.length >= 3 && (p1IsNum || p1HasUnit || (p1 === '' && (p2IsUnit || p3 !== '')))) {
+                        const name = parts[0];
                         let qty = '';
                         let unit = '';
-                        let price = '';
+                        let priceInfo = { priceMode: 'unit', amount: '', rateUnit: '' };
 
                         if (p1HasUnit) {
                             const m = p1.match(/^([0-9]+(?:\.[0-9]+)?)\s*([a-zA-Z]+)$/);
                             qty = parseFloat(m[1]);
                             unit = normalizeBulkUnit(m[2]);
-                            if (p2 && !isNaN(parseFloat(p2.replace(/[^0-9.]/g, '')))) {
-                                price = parseFloat(p2.replace(/[^0-9.]/g, ''));
-                            }
+                            if (p2) priceInfo = parseBulkPriceToken(p2);
                         } else if (p1IsNum) {
                             qty = parseFloat(p1);
                             if (parts.length >= 4) {
                                 unit = normalizeBulkUnit(p2);
-                                if (p3 && !isNaN(parseFloat(p3.replace(/[^0-9.]/g, '')))) {
-                                    price = parseFloat(p3.replace(/[^0-9.]/g, ''));
-                                }
-                            } else {
-                                if (isNaN(parseFloat(p2.replace(/[^0-9.]/g, '')))) {
-                                    unit = normalizeBulkUnit(p2);
-                                } else {
-                                    price = parseFloat(p2.replace(/[^0-9.]/g, ''));
-                                }
+                                if (p3) priceInfo = parseBulkPriceToken(p3);
+                            } else if (p2IsUnit) {
+                                unit = normalizeBulkUnit(p2);
+                            } else if (p2) {
+                                priceInfo = parseBulkPriceToken(p2);
                             }
+                        } else if (p1 === '') {
+                            if (p2IsUnit) unit = normalizeBulkUnit(p2);
+                            if (p3) priceInfo = parseBulkPriceToken(p3);
+                            else if (!p2IsUnit && p2) priceInfo = parseBulkPriceToken(p2);
                         }
 
                         if (name) {
-                            results.push({
-                                name: name.charAt(0).toUpperCase() + name.slice(1),
-                                qty,
-                                unit,
-                                price
-                            });
+                            results.push(buildBulkItemResult(name, qty, unit, priceInfo.amount, priceInfo.priceMode || 'unit', priceInfo.rateUnit));
                             continue;
                         }
                     }
@@ -5386,7 +6611,7 @@
                 dateGroup.style.display = (dest === 'catalog') ? 'none' : 'block';
             }
 
-            updateBulkSubmitButton();
+            renderBulkPreview();
         };
 
         window.onBulkDestChange = function(dest) {
@@ -5395,10 +6620,10 @@
 
         window.loadSampleBulkItems = function() {
             const samples = [
-                'Basmati Rice 5kg ₹320',
-                'Fresh Milk 2 litre ₹110',
-                'Farm Eggs 12 piece ₹84',
-                'Onion 2kg ₹60',
+                'Basmati Rice 5kg ₹64',
+                'Fresh Milk 2 litre ₹55',
+                'Farm Eggs 12 piece ₹7',
+                'Onion 2kg ₹30',
                 'Tomato 1kg ₹35',
                 'Whole Wheat Bread 1 packet ₹45',
                 'Olive Oil 1 litre ₹480'
@@ -5499,6 +6724,55 @@
                 : `📥 Import ${count} ${count === 1 ? 'Item' : 'Items'} to ${destLabel}`;
         }
 
+        function resolveBulkItemPricing(bi, dest) {
+            const existingProd = appData.products.find(p => p.name.toLowerCase() === bi.name.toLowerCase());
+            const effQty = (bi.qty === '') ? 1 : parsePositiveNum(bi.qty, 4);
+            const effUnit = bi.unit || (existingProd ? existingProd.unit : '');
+            const parsedUnitRate = parsePositiveNum(bi.unitPrice !== undefined ? bi.unitPrice : '', 4);
+            let itemTotalPrice = (bi.price !== '' && !isNaN(bi.price)) ? roundAmount(parseFloat(bi.price)) : '';
+            let itemUnitPrice = parsedUnitRate !== '' ? parsedUnitRate
+                : (itemTotalPrice !== '' && effQty > 0 ? roundRate(itemTotalPrice / effQty) : '');
+            let inheritedFromCatalog = false;
+
+            if (itemTotalPrice === '' && itemUnitPrice === '' && dest !== 'catalog') {
+                if (existingProd) {
+                    const resolved = getResolvedProductRateAndUnit(existingProd);
+                    if (resolved.rate !== '' && areUnitsCompatible(resolved.unit, effUnit)) {
+                        itemUnitPrice = convertUnitRate(resolved.rate, resolved.unit, effUnit || resolved.unit);
+                        itemTotalPrice = roundAmount(effQty * itemUnitPrice);
+                        inheritedFromCatalog = true;
+                    }
+                } else {
+                    const latest = getLatestPriceRecord(bi.name.toLowerCase());
+                    if (latest) {
+                        const fakeProd = { name: bi.name, unit: effUnit, defaultPrice: '' };
+                        const resolved = getResolvedProductRateAndUnit(fakeProd);
+                        if (resolved.rate !== '' && areUnitsCompatible(resolved.unit, effUnit)) {
+                            itemUnitPrice = convertUnitRate(resolved.rate, resolved.unit, effUnit || resolved.unit);
+                            itemTotalPrice = roundAmount(effQty * itemUnitPrice);
+                            inheritedFromCatalog = true;
+                        }
+                    }
+                }
+            }
+
+            const catalogUnit = bi.rateUnit || bi.unit || '';
+            const catalogRate = (bi.rateUnit && bi.rawUnitPrice !== '' && bi.rawUnitPrice !== undefined)
+                ? parsePositiveNum(bi.rawUnitPrice, 4)
+                : itemUnitPrice;
+
+            return {
+                existingProd,
+                effQty,
+                effUnit,
+                itemUnitPrice,
+                itemTotalPrice,
+                catalogUnit,
+                catalogRate,
+                inheritedFromCatalog
+            };
+        }
+
         function renderBulkPreview() {
             const container = document.getElementById('bulkItemsPreviewList');
             const countEl = document.getElementById('bulkParsedCount');
@@ -5516,11 +6790,20 @@
                 return;
             }
 
+            const dest = document.querySelector('input[name="bulkDest"]:checked')?.value || 'list';
+
             container.innerHTML = bulkParsedItems.map((item, idx) => {
-                const qtyUnitText = (item.qty !== '' || item.unit)
-                    ? `${item.qty !== '' ? item.qty : ''} ${item.unit || ''}`.trim()
+                const resolved = resolveBulkItemPricing(item, dest);
+                const qtyUnitText = (item.qty !== '' || resolved.effUnit)
+                    ? `${item.qty !== '' ? item.qty : ''} ${resolved.effUnit || ''}`.trim()
                     : '';
-                const priceText = item.price !== '' ? formatCurrency(item.price) : '';
+                const hasRate = resolved.itemUnitPrice !== '' && resolved.itemUnitPrice !== undefined && !isNaN(resolved.itemUnitPrice);
+                const rateText = hasRate
+                    ? `${formatRate(resolved.itemUnitPrice)}${resolved.effUnit ? '/' + resolved.effUnit : '/unit'}`
+                    : '';
+                const totalText = resolved.itemTotalPrice !== ''
+                    ? `${resolved.inheritedFromCatalog ? '~Total: ' : 'Total: '}${formatCurrency(resolved.itemTotalPrice)}`
+                    : '';
 
                 return `
                     <div class="bulk-preview-item">
@@ -5528,7 +6811,8 @@
                             <div class="bulk-item-title">${escapeHTML(item.name)}</div>
                             <div class="bulk-item-tags" style="margin-top: 3px;">
                                 ${qtyUnitText ? `<span class="badge">${escapeHTML(qtyUnitText)}</span>` : ''}
-                                ${priceText ? `<span class="badge badge-price">${escapeHTML(priceText)}</span>` : ''}
+                                ${rateText ? `<span class="badge">${escapeHTML(rateText)}</span>` : ''}
+                                ${totalText ? `<span class="badge badge-price">${escapeHTML(totalText)}</span>` : ''}
                             </div>
                         </div>
                         <button type="button" class="icon-btn" onclick="removeBulkPreviewItem(${idx})" title="Remove item" style="width: 30px; height: 30px; font-size: 0.8rem; flex-shrink: 0;">✕</button>
@@ -5560,7 +6844,13 @@
             }
 
             bulkParsedItems.forEach(bi => {
-                let existingProd = appData.products.find(p => p.name.toLowerCase() === bi.name.toLowerCase());
+                const resolved = resolveBulkItemPricing(bi, dest);
+                let existingProd = resolved.existingProd;
+                const prevCatalogRate = existingProd ? parsePositiveNum(existingProd.defaultPrice, 4) : '';
+                const wasMissingCatalogPrice = prevCatalogRate === '';
+                let itemUnitPrice = resolved.itemUnitPrice;
+                let itemTotalPrice = resolved.itemTotalPrice;
+                let addedMissingCatalogPrice = false;
 
                 // If adding to catalog or both
                 if (dest === 'catalog' || dest === 'both') {
@@ -5568,22 +6858,32 @@
                         const newProd = {
                             id: generateId('prod'),
                             name: bi.name,
-                            unit: bi.unit || '',
-                            defaultPrice: bi.price !== '' ? bi.price : '',
+                            unit: resolved.catalogUnit,
+                            defaultPrice: resolved.catalogRate !== '' ? resolved.catalogRate : '',
                             category: guessBulkCategory(bi.name),
                             createdAt: Date.now()
                         };
                         appData.products.push(newProd);
                         addedProductIds.push(newProd.id);
                         existingProd = newProd;
+                        addedMissingCatalogPrice = newProd.defaultPrice !== '';
                         if (dest === 'catalog') importedCount++;
                     } else if (dest === 'catalog') {
                         if (skipDuplicates) {
                             skippedCount++;
                         } else {
-                            if (bi.unit) existingProd.unit = bi.unit;
-                            if (bi.price !== '') existingProd.defaultPrice = bi.price;
+                            if (!existingProd.unit && resolved.catalogUnit) existingProd.unit = resolved.catalogUnit;
+                            if (resolved.catalogRate !== '' && areUnitsCompatible(resolved.catalogUnit, existingProd.unit || '')) {
+                                existingProd.defaultPrice = convertUnitRate(resolved.catalogRate, resolved.catalogUnit, existingProd.unit || resolved.catalogUnit);
+                                if (wasMissingCatalogPrice) addedMissingCatalogPrice = true;
+                            }
                             importedCount++;
+                        }
+                    } else if (dest === 'both' && wasMissingCatalogPrice && resolved.catalogRate !== '') {
+                        if (!existingProd.unit && resolved.catalogUnit) existingProd.unit = resolved.catalogUnit;
+                        if (areUnitsCompatible(resolved.catalogUnit, existingProd.unit || '')) {
+                            existingProd.defaultPrice = convertUnitRate(resolved.catalogRate, resolved.catalogUnit, existingProd.unit || resolved.catalogUnit);
+                            addedMissingCatalogPrice = true;
                         }
                     }
                 }
@@ -5602,9 +6902,10 @@
                         id: generateId('item'),
                         productId: existingProd ? existingProd.id : null,
                         name: bi.name,
-                        qty: bi.qty !== '' ? bi.qty : '',
-                        unit: bi.unit || (existingProd ? existingProd.unit : ''),
-                        price: bi.price !== '' ? bi.price : '',
+                        qty: bi.qty !== '' ? bi.qty : (itemUnitPrice !== '' && !bi.unit ? 1 : ''),
+                        unit: resolved.effUnit,
+                        unitPrice: itemUnitPrice,
+                        price: itemTotalPrice,
                         category: existingProd ? existingProd.category : guessBulkCategory(bi.name),
                         purchased: false,
                         updatedAt: Date.now()
@@ -5619,11 +6920,14 @@
                     importedCount++;
                 }
 
-                // Record price history if price is provided
-                if (bi.price !== '' && !isNaN(bi.price)) {
-                    const dateForPrice = (dest === 'catalog') ? getTodayISO() : targetDate;
-                    const unitForPrice = bi.unit || (existingProd ? existingProd.unit : '');
-                    recordProductPrice(bi.name, dateForPrice, bi.qty, unitForPrice, bi.price);
+                // Propagate newly added missing price to unpriced items in all lists
+                if (addedMissingCatalogPrice && existingProd) {
+                    applyAddedProductPriceToUnpricedLists(existingProd);
+                }
+
+                // Record price history for the imported list date (do not mutate history for catalog-only updates of already-priced products)
+                if ((dest === 'list' || dest === 'both') && itemTotalPrice !== '' && !isNaN(itemTotalPrice)) {
+                    recordProductPrice(bi.name, targetDate, bi.qty, resolved.effUnit, itemTotalPrice, itemUnitPrice);
                 }
             });
 
@@ -5654,6 +6958,9 @@
             const undoCallback = () => {
                 if (addedItemIds.length > 0 && appData.lists[targetDate]) {
                     appData.lists[targetDate] = appData.lists[targetDate].filter(i => !addedItemIds.includes(i.id));
+                    if (appData.lists[targetDate].length === 0) {
+                        delete appData.lists[targetDate];
+                    }
                 }
                 if (addedProductIds.length > 0) {
                     appData.products = appData.products.filter(p => !addedProductIds.includes(p.id));
